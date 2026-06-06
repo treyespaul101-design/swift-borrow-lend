@@ -84,6 +84,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "Lender and borrower dashboards for tracking contributions and loans." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: "Sinking Fund Tracker" },
+      { name: "twitter:description", content: "Lender and borrower dashboards for tracking contributions and loans." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/1d6b6731-05cc-448d-b1f7-d2b090aceaee/id-preview-da487260--7cf41451-a5a1-443f-8240-065ffa9d53f6.lovable.app-1780715401472.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/1d6b6731-05cc-448d-b1f7-d2b090aceaee/id-preview-da487260--7cf41451-a5a1-443f-8240-065ffa9d53f6.lovable.app-1780715401472.png" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
