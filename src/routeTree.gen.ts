@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LenderRouteImport } from './routes/lender'
 import { Route as BorrowerRouteImport } from './routes/borrower'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 
 const LenderRoute = LenderRouteImport.update({
@@ -23,6 +24,11 @@ const BorrowerRoute = BorrowerRouteImport.update({
   path: '/borrower',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -31,30 +37,34 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/borrower': typeof BorrowerRoute
   '/lender': typeof LenderRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/borrower': typeof BorrowerRoute
   '/lender': typeof LenderRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/borrower': typeof BorrowerRoute
   '/lender': typeof LenderRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/borrower' | '/lender'
+  fullPaths: '/' | '/auth' | '/borrower' | '/lender'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/borrower' | '/lender'
-  id: '__root__' | '/' | '/borrower' | '/lender'
+  to: '/' | '/auth' | '/borrower' | '/lender'
+  id: '__root__' | '/' | '/auth' | '/borrower' | '/lender'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
   BorrowerRoute: typeof BorrowerRoute
   LenderRoute: typeof LenderRoute
 }
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BorrowerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -87,6 +104,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
   BorrowerRoute: BorrowerRoute,
   LenderRoute: LenderRoute,
 }
