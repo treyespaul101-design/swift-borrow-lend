@@ -1,0 +1,3423 @@
+{
+  "members": [
+    {
+      "id": "M001",
+      "name": "Elmer",
+      "regular": 700,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 700
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 700
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 700
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 700
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 700
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 700
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 700
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 700
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 700
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 700
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 700
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 700
+        },
+        {
+          "date": "2026-06-15",
+          "amount": 700
+        },
+        {
+          "date": "2026-06-30",
+          "amount": 700
+        },
+        {
+          "date": "2026-07-15",
+          "amount": 700
+        },
+        {
+          "date": "2026-07-30",
+          "amount": 700
+        },
+        {
+          "date": "2026-08-15",
+          "amount": 200
+        }
+      ],
+      "totalPaid": 11400,
+      "expected": 8400,
+      "balance": 3000,
+      "lastPayment": "2026-08-15",
+      "notes": "Updated: \u20b1700 per cycle until Jul 30; \u20b1200 advance on Aug 15."
+    },
+    {
+      "id": "M002",
+      "name": "Lani",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 6000,
+      "expected": 6000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M003",
+      "name": "Loreta",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-06-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-06-30",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 7000,
+      "expected": 6000,
+      "balance": 1000,
+      "lastPayment": "2026-06-30",
+      "notes": "Updated: \u20b1500 entered for Jun 15 and Jun 30."
+    },
+    {
+      "id": "M004",
+      "name": "Dadang",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 6000,
+      "expected": 6000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M005",
+      "name": "Riza",
+      "regular": 1000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 1000
+        }
+      ],
+      "totalPaid": 12000,
+      "expected": 12000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M006",
+      "name": "Silva",
+      "regular": 1500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 1500
+        }
+      ],
+      "totalPaid": 18000,
+      "expected": 18000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M007",
+      "name": "Ifam",
+      "regular": 700,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 700
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 700
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 700
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 700
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 700
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 700
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 700
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 700
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 700
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 700
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 700
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 700
+        }
+      ],
+      "totalPaid": 8400,
+      "expected": 8400,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M008",
+      "name": "Jocelyn",
+      "regular": 200,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 200
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 200
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 200
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 200
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 200
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 200
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 200
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 200
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 200
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 200
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 200
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 200
+        }
+      ],
+      "totalPaid": 2400,
+      "expected": 2400,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M009",
+      "name": "Princess",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 5500,
+      "expected": 6000,
+      "balance": -500,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M010",
+      "name": "Jojo",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 5500,
+      "expected": 6000,
+      "balance": -500,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M011",
+      "name": "Palang",
+      "regular": 1500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-06-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-06-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-07-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-07-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-08-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-08-30",
+          "amount": 1500
+        }
+      ],
+      "totalPaid": 27000,
+      "expected": 18000,
+      "balance": 9000,
+      "lastPayment": "2026-08-30",
+      "notes": "Continuation page shows 1,500 entries through Nov 30."
+    },
+    {
+      "id": "M012",
+      "name": "Anne",
+      "regular": 300,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 300
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 300
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 300
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 300
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 300
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 300
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 300
+        }
+      ],
+      "totalPaid": 3300,
+      "expected": 3600,
+      "balance": -300,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M013",
+      "name": "Julivie",
+      "regular": 3000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 3000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 3000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 3000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 3000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 3000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 3000
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 3000
+        },
+        {
+          "date": "2026-06-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-06-30",
+          "amount": 3000
+        },
+        {
+          "date": "2026-07-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-07-30",
+          "amount": 3000
+        },
+        {
+          "date": "2026-08-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-08-30",
+          "amount": 3000
+        },
+        {
+          "date": "2026-09-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-09-30",
+          "amount": 3000
+        },
+        {
+          "date": "2026-10-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-10-30",
+          "amount": 3000
+        }
+      ],
+      "totalPaid": 66000,
+      "expected": 36000,
+      "balance": 30000,
+      "lastPayment": "2026-10-30",
+      "notes": "Photo shows total 39,000, entered Dec 15 to Jun 15."
+    },
+    {
+      "id": "M014",
+      "name": "Bingx",
+      "regular": 600,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 600
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 600
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 600
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 600
+        }
+      ],
+      "totalPaid": 7200,
+      "expected": 7200,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M015",
+      "name": "Emielyn",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 6000,
+      "expected": 6000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M016",
+      "name": "Genith",
+      "regular": 1000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1000
+        }
+      ],
+      "totalPaid": 11000,
+      "expected": 12000,
+      "balance": -1000,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M017",
+      "name": "Aerith",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 5500,
+      "expected": 6000,
+      "balance": -500,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M018",
+      "name": "Brille",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 5500,
+      "expected": 6000,
+      "balance": -500,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M019",
+      "name": "Tening",
+      "regular": 1000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 1000
+        }
+      ],
+      "totalPaid": 12000,
+      "expected": 12000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M020",
+      "name": "Boy",
+      "regular": 1000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 1000
+        }
+      ],
+      "totalPaid": 12000,
+      "expected": 12000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M021",
+      "name": "Nylsie Kids",
+      "regular": 600,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 600
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 600
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 600
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 600
+        }
+      ],
+      "totalPaid": 6600,
+      "expected": 7200,
+      "balance": -600,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M022",
+      "name": "Mercy",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 6000,
+      "expected": 6000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M023",
+      "name": "Honey",
+      "regular": 600,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 600
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 600
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 600
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-06-15",
+          "amount": 600
+        }
+      ],
+      "totalPaid": 7800,
+      "expected": 7200,
+      "balance": 600,
+      "lastPayment": "2026-06-15",
+      "notes": ""
+    },
+    {
+      "id": "M024",
+      "name": "Elvira",
+      "regular": 300,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 300
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 300
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 300
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 300
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 300
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 300
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 300
+        },
+        {
+          "date": "2026-06-15",
+          "amount": 300
+        }
+      ],
+      "totalPaid": 3900,
+      "expected": 3600,
+      "balance": 300,
+      "lastPayment": "2026-06-15",
+      "notes": ""
+    },
+    {
+      "id": "M025",
+      "name": "Mila",
+      "regular": 300,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 300
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 300
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 300
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 300
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 300
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 300
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 300
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 300
+        }
+      ],
+      "totalPaid": 3300,
+      "expected": 3600,
+      "balance": -300,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M026",
+      "name": "Marmar",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 6000,
+      "expected": 6000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M027",
+      "name": "Matti",
+      "regular": 1000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-06-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-06-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-07-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-07-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-08-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-08-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-09-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-09-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-10-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-10-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-11-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-11-30",
+          "amount": 1000
+        }
+      ],
+      "totalPaid": 24000,
+      "expected": 12000,
+      "balance": 12000,
+      "lastPayment": "2026-11-30",
+      "notes": "Continuation page shows 1,000 entries through Nov 30."
+    },
+    {
+      "id": "M028",
+      "name": "Ceilo",
+      "regular": 1000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1000
+        }
+      ],
+      "totalPaid": 10000,
+      "expected": 12000,
+      "balance": -2000,
+      "lastPayment": "2026-04-30",
+      "notes": "Regular amount was blank in corrected sheet. Entered visible 1,000 entries from continuation photo only."
+    },
+    {
+      "id": "M029",
+      "name": "Inday",
+      "regular": 1300,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1300
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1300
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1300
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1300
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1300
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1300
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1300
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1300
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1300
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1300
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1300
+        }
+      ],
+      "totalPaid": 14300,
+      "expected": 15600,
+      "balance": -1300,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M030",
+      "name": "Iris",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 5500,
+      "expected": 6000,
+      "balance": -500,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M031",
+      "name": "Lelot",
+      "regular": 600,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 600
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 600
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 600
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 600
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 600
+        }
+      ],
+      "totalPaid": 6600,
+      "expected": 7200,
+      "balance": -600,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M032",
+      "name": "Rina",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 6000,
+      "expected": 6000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M033",
+      "name": "Ajing",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 5500,
+      "expected": 6000,
+      "balance": -500,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M034",
+      "name": "Catherine",
+      "regular": 2000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 2000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 2000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 2000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 2000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 2000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 2000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 2000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 2000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 2000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 2000
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 2000
+        }
+      ],
+      "totalPaid": 22000,
+      "expected": 24000,
+      "balance": -2000,
+      "lastPayment": "2026-05-15",
+      "notes": "Entered clear 2,000 entries through May 30."
+    },
+    {
+      "id": "M035",
+      "name": "Nylsie  ",
+      "regular": 3000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 3000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 3000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 3000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 3000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 3000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 3000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 3000
+        }
+      ],
+      "totalPaid": 27000,
+      "expected": 36000,
+      "balance": -9000,
+      "lastPayment": "2026-04-15",
+      "notes": "Some split handwriting is unclear; entered clear regular 3,000 amounts through May 30."
+    },
+    {
+      "id": "M036",
+      "name": "Boknoy",
+      "regular": 1000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 1000
+        }
+      ],
+      "totalPaid": 12000,
+      "expected": 12000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M037",
+      "name": "Datdat",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 6000,
+      "expected": 6000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M038",
+      "name": "Tating",
+      "regular": 1500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 1500
+        }
+      ],
+      "totalPaid": 18000,
+      "expected": 18000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M039",
+      "name": "Bandong",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 6000,
+      "expected": 6000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M040",
+      "name": "Lilyn",
+      "regular": 1500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1500
+        }
+      ],
+      "totalPaid": 16500,
+      "expected": 18000,
+      "balance": -1500,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M041",
+      "name": "Cherryl",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 6000,
+      "expected": 6000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M042",
+      "name": "Jaime",
+      "regular": 1000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 1000
+        }
+      ],
+      "totalPaid": 12000,
+      "expected": 12000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M043",
+      "name": "Daday",
+      "regular": 200,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 200
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 200
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 200
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 200
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 200
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 200
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 200
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 200
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 200
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 200
+        }
+      ],
+      "totalPaid": 2000,
+      "expected": 2400,
+      "balance": -400,
+      "lastPayment": "2026-04-30",
+      "notes": "Amounts are small and a few entries are unclear; entered regular 200 through May 30."
+    },
+    {
+      "id": "M044",
+      "name": "Boboy",
+      "regular": 2500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 2500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 2500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 2500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 2500
+        }
+      ],
+      "totalPaid": 25000,
+      "expected": 30000,
+      "balance": -5000,
+      "lastPayment": "2026-04-30",
+      "notes": ""
+    },
+    {
+      "id": "M045",
+      "name": "Bobot",
+      "regular": 2500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 2500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 2500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 2500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-06-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-06-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-07-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-07-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-08-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-08-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-09-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-09-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-10-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-10-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-11-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-11-30",
+          "amount": 2500
+        }
+      ],
+      "totalPaid": 60000,
+      "expected": 30000,
+      "balance": 30000,
+      "lastPayment": "2026-11-30",
+      "notes": "Photo shows repeated 2,500 entries; entered full visible schedule."
+    },
+    {
+      "id": "M046",
+      "name": "Michelle",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 6000,
+      "expected": 6000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M047",
+      "name": "BJ",
+      "regular": 500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 500
+        }
+      ],
+      "totalPaid": 6000,
+      "expected": 6000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M048",
+      "name": "Judith",
+      "regular": 1000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-06-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-06-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-07-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-07-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-08-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-08-30",
+          "amount": 1000
+        }
+      ],
+      "totalPaid": 18000,
+      "expected": 12000,
+      "balance": 6000,
+      "lastPayment": "2026-08-30",
+      "notes": "Continuation page shows 1,000 entries through Nov 30."
+    },
+    {
+      "id": "M050",
+      "name": "Dong2",
+      "regular": 2000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 2000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 2000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 2000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 2000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 2000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 2000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 2000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 2000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 2000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 2000
+        }
+      ],
+      "totalPaid": 20000,
+      "expected": 24000,
+      "balance": -4000,
+      "lastPayment": "2026-04-30",
+      "notes": ""
+    },
+    {
+      "id": "M051",
+      "name": "Verber",
+      "regular": 2500,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 2500
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 2500
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 2500
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 2500
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 2500
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 2500
+        }
+      ],
+      "totalPaid": 30000,
+      "expected": 30000,
+      "balance": 0,
+      "lastPayment": "2026-05-30",
+      "notes": ""
+    },
+    {
+      "id": "M052",
+      "name": "Maymay",
+      "regular": 1000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1000
+        }
+      ],
+      "totalPaid": 11000,
+      "expected": 12000,
+      "balance": -1000,
+      "lastPayment": "2026-05-15",
+      "notes": ""
+    },
+    {
+      "id": "M053",
+      "name": "Mati 2",
+      "regular": 1000,
+      "payments": [
+        {
+          "date": "2025-12-15",
+          "amount": 1000
+        },
+        {
+          "date": "2025-12-30",
+          "amount": 600
+        },
+        {
+          "date": "2026-01-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-31",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-02-28",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-03-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-15",
+          "amount": 1000
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 1000
+        }
+      ],
+      "totalPaid": 11600,
+      "expected": 12000,
+      "balance": -400,
+      "lastPayment": "2026-05-30",
+      "notes": "Photo shows Dec 30 as 600; other clear entries entered as 1,000 through May 30."
+    }
+  ],
+  "loans": [
+    {
+      "id": "L001",
+      "borrower": "Michael Ederio",
+      "date": "2025-12-11",
+      "principal": 25000,
+      "rate": 0.1,
+      "status": "Active",
+      "principalPaid": 0,
+      "interestPaid": 7500,
+      "outstanding": 25000,
+      "monthlyInterest": 2500,
+      "totalIfClosing": 27500,
+      "lastPayment": "2026-05-13",
+      "notes": "From photo: 25,000 borrowed; several 1,250 interest payments shown."
+    },
+    {
+      "id": "L002",
+      "borrower": "Melvin",
+      "date": "2025-12-16",
+      "principal": 30000,
+      "rate": 0.1,
+      "status": "Active",
+      "principalPaid": 0,
+      "interestPaid": 0,
+      "outstanding": 30000,
+      "monthlyInterest": 3000,
+      "totalIfClosing": 33000,
+      "lastPayment": null,
+      "notes": "From photo: 30,000 borrowed; payments unclear."
+    },
+    {
+      "id": "L003",
+      "borrower": "Case 21x",
+      "date": "2025-12-31",
+      "principal": 2000,
+      "rate": 0.1,
+      "status": "Closed / Verify",
+      "principalPaid": 2000,
+      "interestPaid": 100,
+      "outstanding": 0,
+      "monthlyInterest": 0,
+      "totalIfClosing": 0,
+      "lastPayment": "2026-02-08",
+      "notes": "From photo: paid around Feb 8. Verify borrower name."
+    },
+    {
+      "id": "L004",
+      "borrower": "Case 2x",
+      "date": "2026-01-12",
+      "principal": 2000,
+      "rate": 0.1,
+      "status": "Closed / Verify",
+      "principalPaid": 2000,
+      "interestPaid": 100,
+      "outstanding": 0,
+      "monthlyInterest": 0,
+      "totalIfClosing": 0,
+      "lastPayment": "2026-02-08",
+      "notes": "From photo: paid around Feb 8. Verify borrower name."
+    },
+    {
+      "id": "L005",
+      "borrower": "Case 49",
+      "date": "2026-02-21",
+      "principal": 2000,
+      "rate": 0.1,
+      "status": "Closed / Verify",
+      "principalPaid": 2000,
+      "interestPaid": 0,
+      "outstanding": 0,
+      "monthlyInterest": 0,
+      "totalIfClosing": 0,
+      "lastPayment": "2026-02-21",
+      "notes": "From photo says closed. Verify details."
+    }
+  ],
+  "payments": [
+    {
+      "id": "P001",
+      "loanId": "L001",
+      "borrower": "Michael Ederio",
+      "date": "2025-12-11",
+      "principal": 0,
+      "interest": 1250,
+      "total": 1250,
+      "notes": "Interest paid from photo"
+    },
+    {
+      "id": "P002",
+      "loanId": "L001",
+      "borrower": "Michael Ederio",
+      "date": "2026-01-11",
+      "principal": 0,
+      "interest": 1250,
+      "total": 1250,
+      "notes": "Interest paid from photo"
+    },
+    {
+      "id": "P003",
+      "loanId": "L001",
+      "borrower": "Michael Ederio",
+      "date": "2026-02-07",
+      "principal": 0,
+      "interest": 1250,
+      "total": 1250,
+      "notes": "Interest paid from photo"
+    },
+    {
+      "id": "P004",
+      "loanId": "L001",
+      "borrower": "Michael Ederio",
+      "date": "2026-03-10",
+      "principal": 0,
+      "interest": 1250,
+      "total": 1250,
+      "notes": "Interest paid from photo"
+    },
+    {
+      "id": "P005",
+      "loanId": "L001",
+      "borrower": "Michael Ederio",
+      "date": "2026-04-12",
+      "principal": 0,
+      "interest": 1250,
+      "total": 1250,
+      "notes": "Interest paid from photo"
+    },
+    {
+      "id": "P006",
+      "loanId": "L001",
+      "borrower": "Michael Ederio",
+      "date": "2026-05-13",
+      "principal": 0,
+      "interest": 1250,
+      "total": 1250,
+      "notes": "Interest paid from photo"
+    },
+    {
+      "id": "P007",
+      "loanId": "L003",
+      "borrower": "Case 21x",
+      "date": "2026-02-08",
+      "principal": 2000,
+      "interest": 100,
+      "total": 2100,
+      "notes": "From photo, closed/verify"
+    },
+    {
+      "id": "P008",
+      "loanId": "L004",
+      "borrower": "Case 2x",
+      "date": "2026-02-08",
+      "principal": 2000,
+      "interest": 100,
+      "total": 2100,
+      "notes": "From photo, closed/verify"
+    },
+    {
+      "id": "P009",
+      "loanId": "L005",
+      "borrower": "Case 49",
+      "date": "2026-02-21",
+      "principal": 2000,
+      "interest": 0,
+      "total": 2000,
+      "notes": "From photo, closed/verify"
+    }
+  ],
+  "summary": {
+    "As Of Date": "2026-05-30",
+    "Total Members": 52,
+    "Total Contributions Paid": 658300,
+    "Expected Contributions To Date": 598800,
+    "Member Balance / Advance": 59500,
+    "Principal Released": 61000,
+    "Principal Paid Back": 6000,
+    "Interest Collected": 7700,
+    "Outstanding Principal": 55000,
+    "Monthly Interest Due": 5500,
+    "Cash Available": -432128,
+    "Active Borrowers": 2
+  }
+}
