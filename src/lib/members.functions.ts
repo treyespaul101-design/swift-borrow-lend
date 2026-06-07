@@ -157,7 +157,7 @@ export const updateMember = createServerFn({ method: "POST" })
       if (dup) throw new Error(`Member code ${code} is already taken`);
       patch.member_code = code;
     }
-    const { error } = await supabaseAdmin.from("members").update(patch).eq("id", id);
+    const { error } = await supabaseAdmin.from("members").update(patch as any).eq("id", id);
     if (error) throw new Error(error.message);
     await logAction(admin, "Updated member", id, Object.keys(patch).join(", "));
     return { ok: true };
