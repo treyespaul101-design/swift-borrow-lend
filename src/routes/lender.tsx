@@ -1,202 +1,147 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import seed from "@/data/seed.json";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getAdminOverview } from "@/lib/members.functions";
+import { importSeedData } from "@/lib/seed.functions";
 import { StatCard } from "@/components/StatCard";
 import { peso, formatDate } from "@/lib/format";
-import { Wallet, HandCoins, TrendingUp, AlertCircle, Search } from "lucide-react";
+import { Wallet, HandCoins, TrendingUp, AlertCircle, Users, Database } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/lender")({
-  head: () => ({
-    meta: [
-      { title: "Lender Dashboard — Sinking Fund Tracker" },
-      { name: "description", content: "Lender view of contributions, loans, and cash position." },
-    ],
-  }),
-  component: LenderPage,
+  head: () => ({ meta: [{ title: "Admin Dashboard — Sinking Fund" }] }),
+  component: AdminOverview,
 });
 
-type Tab = "members" | "loans" | "payments";
+const PIE_COLORS = ["oklch(0.55 0.12 240)", "oklch(0.55 0.2 27)", "oklch(0.72 0.15 75)", "oklch(0.58 0.13 155)"];
 
-function LenderPage() {
-  const s = seed.summary as Record<string, any>;
-  const [tab, setTab] = useState<Tab>("members");
-  const [q, setQ] = useState("");
+function AdminOverview() {
+  const fn = useServerFn(getAdminOverview);
+  const seedFn = useServerFn(importSeedData);
+  const qc = useQueryClient();
+  const { data, isLoading, error } = useQuery({ queryKey: ["adminOverview"], queryFn: () => fn() });
+  const seedMut = useMutation({
+    mutationFn: () => seedFn({}),
+    onSuccess: () => qc.invalidateQueries(),
+  });
 
-  const members = useMemo(
-    () => seed.members.filter((m: any) => m.name?.toLowerCase().includes(q.toLowerCase())),
-    [q],
-  );
+  if (isLoading) return <div className="text-sm text-muted-foreground">Loading…</div>;
+  if (error || !data) return <div className="text-sm text-destructive">{(error as Error)?.message || "Failed"}</div>;
+
+  const t = data.totals;
+  const memberById = new Map<string, any>((data.members as any[]).map((m) => [m.id, m]));
+  const pieData = [
+    { name: "Available Fund", value: Math.max(0, t.availableFund) },
+    { name: "Active Loan Balance", value: Math.max(0, t.outstanding) },
+    { name: "Pending Contributions", value: Math.max(0, t.totalPending) },
+    { name: "Interest Collected", value: Math.max(0, t.interestPaid) },
+  ];
+
+  const empty = (data.members as any[]).length === 0;
 
   return (
     <div className="space-y-6">
-      <header>
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Lender</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Dashboard</h1>
-        <p className="mt-1 text-sm text-muted-foreground">As of {formatDate(s["As Of Date"])}</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Admin</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Fund Overview</h1>
+        </div>
+        <div className="flex gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link to="/lender/members"><Users className="mr-1 h-4 w-4" /> Manage Members</Link>
+          </Button>
+          {empty && (
+            <Button size="sm" onClick={() => seedMut.mutate()} disabled={seedMut.isPending}>
+              <Database className="mr-1 h-4 w-4" /> {seedMut.isPending ? "Importing…" : "Import seed data"}
+            </Button>
+          )}
+        </div>
       </header>
 
+      {seedMut.error && <p className="text-sm text-destructive">{(seedMut.error as Error).message}</p>}
+
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Contributions Paid" value={peso(s["Total Contributions Paid"])} icon={Wallet} />
-        <StatCard label="Principal Released" value={peso(s["Principal Released"])} icon={HandCoins} tone="accent" />
-        <StatCard label="Interest Collected" value={peso(s["Interest Collected"])} icon={TrendingUp} tone="positive" />
-        <StatCard label="Cash Available" value={peso(s["Cash Available"])} icon={AlertCircle}
-          tone={Number(s["Cash Available"]) < 0 ? "negative" : "positive"} />
+        <StatCard label="Total Fund Collected" value={peso(t.totalCollected)} icon={Wallet} tone="positive" />
+        <StatCard label="Available Balance" value={peso(t.availableFund)} icon={Wallet} tone={t.availableFund < 0 ? "negative" : "positive"} />
+        <StatCard label="Outstanding Loans" value={peso(t.outstanding)} icon={HandCoins} tone={t.outstanding > 0 ? "negative" : undefined} />
+        <StatCard label="Interest Collected" value={peso(t.interestPaid)} icon={TrendingUp} tone="positive" />
+        <StatCard label="Active Members" value={t.activeMembers} icon={Users} />
+        <StatCard label="Active Borrowers" value={t.borrowers} icon={Users} />
+        <StatCard label="Active Loans" value={t.activeLoans} icon={HandCoins} />
+        <StatCard label="Pending Contributions" value={peso(t.totalPending)} icon={AlertCircle} tone={t.totalPending > 0 ? "negative" : undefined} />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
-        <div className="flex gap-1">
-          {(["members", "loans", "payments"] as Tab[]).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={cn(
-                "border-b-2 px-3 py-2 text-sm font-medium capitalize transition-colors -mb-px",
-                tab === t
-                  ? "border-accent text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {t === "payments" ? "Loan Payments" : t}
-            </button>
-          ))}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="rounded-lg border border-border bg-card p-4 shadow-sm lg:col-span-1">
+          <h2 className="mb-2 text-sm font-semibold">Fund Breakdown</h2>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={50} outerRadius={85} paddingAngle={2}>
+                  {pieData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+                </Pie>
+                <Tooltip formatter={(v: any) => peso(Number(v))} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
-        {tab === "members" && (
-          <div className="relative w-full max-w-xs">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search members..."
-              className="w-full rounded-md border border-input bg-card py-1.5 pl-8 pr-3 text-sm outline-none focus:border-accent focus:ring-1 focus:ring-ring"
-            />
+        <div className="space-y-4 lg:col-span-2">
+          <Panel title="Recent Contributions" empty="No contributions yet.">
+            {data.recentContributions.map((c: any, i: number) => (
+              <Row key={i} left={memberById.get(c.member_id)?.name ?? c.member_id} subleft={formatDate(c.date)} right={peso(Number(c.amount))} />
+            ))}
+          </Panel>
+
+          <Panel title="Recent Loan Payments" empty="No loan payments yet.">
+            {data.recentPayments.map((p: any, i: number) => (
+              <Row
+                key={i}
+                left={memberById.get(p.loans?.member_id)?.name ?? "—"}
+                subleft={formatDate(p.date)}
+                right={`${peso(Number(p.principal_paid))} + ${peso(Number(p.interest_paid))}`}
+              />
+            ))}
+          </Panel>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Panel title="Overdue Loans" empty="None overdue.">
+              {data.overdueLoans.map((l: any) => (
+                <Row key={l.id} left={memberById.get(l.member_id)?.name ?? "—"} subleft={`Loan ${formatDate(l.loan_date)}`} right={peso(Number(l.principal))} tone="negative" />
+              ))}
+            </Panel>
+            <Panel title="Upcoming Due Dates" empty="No upcoming dates.">
+              {data.upcomingDue.map((l: any) => (
+                <Row key={l.id} left={memberById.get(l.member_id)?.name ?? "—"} subleft={`Loan ${peso(Number(l.principal))}`} right={formatDate(l.due_date)} />
+              ))}
+            </Panel>
           </div>
-        )}
+        </div>
       </div>
-
-      {tab === "members" && <MembersTable rows={members} />}
-      {tab === "loans" && <LoansTable />}
-      {tab === "payments" && <PaymentsTable />}
     </div>
   );
 }
 
-function TableShell({ children }: { children: React.ReactNode }) {
+function Panel({ title, children, empty }: { title: string; children: React.ReactNode; empty: string }) {
+  const has = Array.isArray(children) ? children.length > 0 : !!children;
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
-      <table className="w-full min-w-[640px] text-sm">{children}</table>
+    <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
+      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
+      {has ? <ul className="divide-y divide-border">{children}</ul> : <p className="text-sm text-muted-foreground">{empty}</p>}
     </div>
   );
 }
-
-const th = "border-b border-border px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground";
-const td = "px-3 py-2.5 align-middle";
-
-function MembersTable({ rows }: { rows: any[] }) {
+function Row({ left, subleft, right, tone }: { left: string; subleft?: string; right: string; tone?: "negative" }) {
   return (
-    <TableShell>
-      <thead className="bg-secondary/50">
-        <tr>
-          <th className={th}>Member</th>
-          <th className={th}>Regular</th>
-          <th className={th + " text-right"}>Total Paid</th>
-          <th className={th + " text-right"}>Expected</th>
-          <th className={th + " text-right"}>Balance</th>
-          <th className={th}>Last Payment</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((m, i) => (
-          <tr key={m.id} className={cn("border-b border-border last:border-0", i % 2 && "bg-muted/30")}>
-            <td className={td}>
-              <div className="font-medium">{m.name}</div>
-              <div className="text-xs text-muted-foreground">{m.id}</div>
-            </td>
-            <td className={td}>{peso(m.regular)}</td>
-            <td className={td + " text-right tabular-nums"}>{peso(m.totalPaid)}</td>
-            <td className={td + " text-right tabular-nums text-muted-foreground"}>{peso(m.expected)}</td>
-            <td className={cn(td, "text-right tabular-nums font-medium",
-              m.balance < 0 ? "text-destructive" : m.balance > 0 ? "text-success" : "")}>
-              {peso(m.balance)}
-            </td>
-            <td className={td + " text-muted-foreground"}>{formatDate(m.lastPayment)}</td>
-          </tr>
-        ))}
-        {rows.length === 0 && (
-          <tr><td colSpan={6} className="px-3 py-8 text-center text-sm text-muted-foreground">No members found.</td></tr>
-        )}
-      </tbody>
-    </TableShell>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const tone = status === "Active" ? "bg-accent/15 text-accent"
-    : status.includes("Closed") ? "bg-success/15 text-success"
-    : "bg-muted text-muted-foreground";
-  return <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium", tone)}>{status}</span>;
-}
-
-function LoansTable() {
-  return (
-    <TableShell>
-      <thead className="bg-secondary/50">
-        <tr>
-          <th className={th}>Borrower</th>
-          <th className={th}>Date</th>
-          <th className={th + " text-right"}>Principal</th>
-          <th className={th + " text-right"}>Outstanding</th>
-          <th className={th + " text-right"}>Interest Paid</th>
-          <th className={th + " text-right"}>Monthly Due</th>
-          <th className={th}>Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {seed.loans.map((l: any, i) => (
-          <tr key={l.id} className={cn("border-b border-border last:border-0", i % 2 && "bg-muted/30")}>
-            <td className={td}>
-              <div className="font-medium">{l.borrower}</div>
-              <div className="text-xs text-muted-foreground">{l.id}</div>
-            </td>
-            <td className={td + " text-muted-foreground"}>{formatDate(l.date)}</td>
-            <td className={td + " text-right tabular-nums"}>{peso(l.principal)}</td>
-            <td className={td + " text-right tabular-nums font-medium"}>{peso(l.outstanding)}</td>
-            <td className={td + " text-right tabular-nums text-success"}>{peso(l.interestPaid)}</td>
-            <td className={td + " text-right tabular-nums"}>{peso(l.monthlyInterest)}</td>
-            <td className={td}><StatusBadge status={l.status} /></td>
-          </tr>
-        ))}
-      </tbody>
-    </TableShell>
-  );
-}
-
-function PaymentsTable() {
-  return (
-    <TableShell>
-      <thead className="bg-secondary/50">
-        <tr>
-          <th className={th}>Date</th>
-          <th className={th}>Borrower</th>
-          <th className={th}>Loan</th>
-          <th className={th + " text-right"}>Principal</th>
-          <th className={th + " text-right"}>Interest</th>
-          <th className={th + " text-right"}>Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        {seed.payments.map((p: any, i) => (
-          <tr key={p.id} className={cn("border-b border-border last:border-0", i % 2 && "bg-muted/30")}>
-            <td className={td + " text-muted-foreground"}>{formatDate(p.date)}</td>
-            <td className={td + " font-medium"}>{p.borrower}</td>
-            <td className={td + " text-muted-foreground"}>{p.loanId}</td>
-            <td className={td + " text-right tabular-nums"}>{peso(p.principal)}</td>
-            <td className={td + " text-right tabular-nums"}>{peso(p.interest)}</td>
-            <td className={td + " text-right tabular-nums font-semibold"}>{peso(p.total)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </TableShell>
+    <li className="flex items-center justify-between gap-2 py-2 text-sm">
+      <div className="min-w-0">
+        <div className="truncate font-medium">{left}</div>
+        {subleft && <div className="text-xs text-muted-foreground">{subleft}</div>}
+      </div>
+      <div className={cn("shrink-0 tabular-nums font-medium", tone === "negative" && "text-destructive")}>{right}</div>
+    </li>
   );
 }

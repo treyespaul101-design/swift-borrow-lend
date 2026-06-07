@@ -1,0 +1,420 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getAdminMember, updateMember, resetMemberPin, deleteMember } from "@/lib/members.functions";
+import { addContribution, updateContribution, deleteContribution } from "@/lib/contributions.functions";
+import { addLoan, updateLoan, deleteLoan, addLoanPayment, deleteLoanPayment } from "@/lib/loans.functions";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { peso, formatDate } from "@/lib/format";
+import { ArrowLeft, KeyRound, Trash2, Plus, Save } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+export const Route = createFileRoute("/lender/members/$id")({
+  head: () => ({ meta: [{ title: "Member Profile — Admin" }] }),
+  component: MemberProfile,
+});
+
+function MemberProfile() {
+  const { id } = Route.useParams();
+  const fn = useServerFn(getAdminMember);
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({
+    queryKey: ["adminMember", id],
+    queryFn: () => fn({ data: { id } }),
+  });
+
+  if (isLoading) return <div className="text-sm text-muted-foreground">Loading…</div>;
+  if (!data) return <div className="text-sm text-destructive">Not found</div>;
+
+  const m: any = data.member;
+  const refresh = () => qc.invalidateQueries({ queryKey: ["adminMember", id] });
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link to="/lender/members" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="mr-1 h-4 w-4" /> All members
+        </Link>
+      </div>
+
+      <MemberInfoSection member={m} onChange={refresh} />
+      <ContributionsSection memberId={id} rows={data.contributions} onChange={refresh} />
+      <LoansSection memberId={id} loans={data.loans} onChange={refresh} />
+    </div>
+  );
+}
+
+function MemberInfoSection({ member, onChange }: { member: any; onChange: () => void }) {
+  const updateFn = useServerFn(updateMember);
+  const resetFn = useServerFn(resetMemberPin);
+  const delFn = useServerFn(deleteMember);
+  const qc = useQueryClient();
+  const [form, setForm] = useState({
+    name: member.name,
+    member_code: member.member_code,
+    contact: member.contact ?? "",
+    regular_amount: Number(member.regular_amount),
+    starting_balance: Number(member.starting_balance),
+    status: member.status as "active" | "inactive" | "completed" | "overdue",
+    notes: member.notes ?? "",
+  });
+
+  const update = useMutation({
+    mutationFn: () =>
+      updateFn({
+        data: {
+          id: member.id,
+          name: form.name,
+          member_code: form.member_code,
+          contact: form.contact || null,
+          regular_amount: Number(form.regular_amount),
+          starting_balance: Number(form.starting_balance),
+          status: form.status,
+          notes: form.notes || null,
+        },
+      }),
+    onSuccess: onChange,
+  });
+
+  const reset = useMutation({ mutationFn: () => resetFn({ data: { id: member.id } }), onSuccess: onChange });
+  const del = useMutation({
+    mutationFn: () => delFn({ data: { id: member.id } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["members"] });
+      window.history.back();
+    },
+  });
+
+  return (
+    <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">{member.name}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span className="rounded bg-secondary px-2 py-0.5 font-mono text-foreground">{member.member_code}</span>
+            <span className="capitalize">· {member.status}</span>
+            <span>· Last login {member.last_login ? formatDate(member.last_login) : "—"}</span>
+            <span>· PIN {member.pin_is_temporary ? "is temporary (0000)" : "is set by member"}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <Field label="Name"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+        <Field label="Member code"><Input value={form.member_code} onChange={(e) => setForm({ ...form, member_code: e.target.value.toUpperCase() })} /></Field>
+        <Field label="Contact"><Input value={form.contact} onChange={(e) => setForm({ ...form, contact: e.target.value })} /></Field>
+        <Field label="Regular contribution"><Input type="number" step="0.01" value={form.regular_amount} onChange={(e) => setForm({ ...form, regular_amount: Number(e.target.value) })} /></Field>
+        <Field label="Starting balance"><Input type="number" step="0.01" value={form.starting_balance} onChange={(e) => setForm({ ...form, starting_balance: Number(e.target.value) })} /></Field>
+        <Field label="Status">
+          <select className="h-9 w-full rounded-md border border-input bg-card px-2 text-sm" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as any })}>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="completed">Completed</option>
+            <option value="overdue">Overdue</option>
+          </select>
+        </Field>
+        <Field label="Notes" full><Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button onClick={() => update.mutate()} disabled={update.isPending}><Save className="mr-1 h-4 w-4" /> Save changes</Button>
+        <Button variant="outline" onClick={() => reset.mutate()} disabled={reset.isPending}>
+          <KeyRound className="mr-1 h-4 w-4" /> Reset PIN to 0000
+        </Button>
+        <ConfirmDelete
+          title="Delete this member?"
+          description="This permanently removes the member and all of their contributions, loans, and payments."
+          onConfirm={() => del.mutate()}
+        >
+          <Button variant="destructive"><Trash2 className="mr-1 h-4 w-4" /> Delete member</Button>
+        </ConfirmDelete>
+      </div>
+      {(update.error || reset.error || del.error) && (
+        <p className="mt-2 text-sm text-destructive">{((update.error || reset.error || del.error) as Error).message}</p>
+      )}
+    </section>
+  );
+}
+
+function ContributionsSection({ memberId, rows, onChange }: { memberId: string; rows: any[]; onChange: () => void }) {
+  const addFn = useServerFn(addContribution);
+  const updFn = useServerFn(updateContribution);
+  const delFn = useServerFn(deleteContribution);
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [amount, setAmount] = useState<number>(0);
+  const [notes, setNotes] = useState("");
+
+  const add = useMutation({
+    mutationFn: () => addFn({ data: { member_id: memberId, date, amount: Number(amount), notes: notes || null } }),
+    onSuccess: () => { setAmount(0); setNotes(""); onChange(); },
+  });
+
+  const total = rows.reduce((s, r) => s + Number(r.amount), 0);
+
+  return (
+    <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Contributions</h2>
+        <div className="text-sm text-muted-foreground">Total paid: <span className="font-semibold text-foreground">{peso(total)}</span></div>
+      </div>
+
+      <form
+        onSubmit={(e) => { e.preventDefault(); add.mutate(); }}
+        className="mt-4 grid gap-2 sm:grid-cols-[150px_140px_1fr_auto]"
+      >
+        <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        <Input type="number" step="0.01" min={0.01} placeholder="Amount" value={amount || ""} onChange={(e) => setAmount(Number(e.target.value))} required />
+        <Input placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <Button type="submit" disabled={add.isPending}><Plus className="mr-1 h-4 w-4" /> Add</Button>
+      </form>
+      {add.error && <p className="mt-1 text-sm text-destructive">{(add.error as Error).message}</p>}
+
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[480px] text-sm">
+          <thead className="bg-secondary/50">
+            <tr>
+              {["Date", "Amount", "Notes", ""].map((h) => (
+                <th key={h} className="border-b border-border px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">No contributions yet.</td></tr>}
+            {rows.map((r) => (
+              <EditableContribRow key={r.id} row={r} updFn={updFn} delFn={delFn} onChange={onChange} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function EditableContribRow({ row, updFn, delFn, onChange }: any) {
+  const [edit, setEdit] = useState(false);
+  const [v, setV] = useState({ date: row.date, amount: Number(row.amount), notes: row.notes ?? "" });
+  const upd = useMutation({
+    mutationFn: () => updFn({ data: { id: row.id, ...v, notes: v.notes || null, amount: Number(v.amount) } }),
+    onSuccess: () => { setEdit(false); onChange(); },
+  });
+  const del = useMutation({ mutationFn: () => delFn({ data: { id: row.id } }), onSuccess: onChange });
+
+  if (edit) {
+    return (
+      <tr className="border-b border-border">
+        <td className="px-3 py-2"><Input type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} /></td>
+        <td className="px-3 py-2"><Input type="number" step="0.01" value={v.amount} onChange={(e) => setV({ ...v, amount: Number(e.target.value) })} /></td>
+        <td className="px-3 py-2"><Input value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></td>
+        <td className="px-3 py-2 text-right">
+          <Button size="sm" onClick={() => upd.mutate()} disabled={upd.isPending}>Save</Button>{" "}
+          <Button size="sm" variant="ghost" onClick={() => setEdit(false)}>Cancel</Button>
+        </td>
+      </tr>
+    );
+  }
+  return (
+    <tr className="border-b border-border last:border-0">
+      <td className="px-3 py-2">{formatDate(row.date)}</td>
+      <td className="px-3 py-2 tabular-nums">{peso(Number(row.amount))}</td>
+      <td className="px-3 py-2 text-muted-foreground">{row.notes ?? "—"}</td>
+      <td className="px-3 py-2 text-right">
+        <Button size="sm" variant="ghost" onClick={() => setEdit(true)}>Edit</Button>
+        <ConfirmDelete title="Delete this contribution?" description="This cannot be undone." onConfirm={() => del.mutate()}>
+          <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+        </ConfirmDelete>
+      </td>
+    </tr>
+  );
+}
+
+function LoansSection({ memberId, loans, onChange }: { memberId: string; loans: any[]; onChange: () => void }) {
+  const addFn = useServerFn(addLoan);
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ principal: 0, loan_date: new Date().toISOString().slice(0, 10), due_date: "" });
+  const add = useMutation({
+    mutationFn: () =>
+      addFn({
+        data: {
+          member_id: memberId,
+          principal: Number(form.principal),
+          loan_date: form.loan_date,
+          due_date: form.due_date || null,
+          monthly_interest_rate: 0.05,
+          status: "active",
+        },
+      }),
+    onSuccess: () => { setOpen(false); setForm({ principal: 0, loan_date: new Date().toISOString().slice(0, 10), due_date: "" }); onChange(); },
+  });
+
+  return (
+    <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Loans</h2>
+        <Button size="sm" onClick={() => setOpen((v) => !v)}>
+          <Plus className="mr-1 h-4 w-4" /> {open ? "Close" : "Add loan"}
+        </Button>
+      </div>
+
+      {open && (
+        <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[150px_150px_150px_auto]">
+          <Input type="number" step="0.01" min={0.01} placeholder="Principal" value={form.principal || ""} onChange={(e) => setForm({ ...form, principal: Number(e.target.value) })} required />
+          <Input type="date" value={form.loan_date} onChange={(e) => setForm({ ...form, loan_date: e.target.value })} required />
+          <Input type="date" placeholder="Due date (opt)" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} />
+          <Button type="submit" disabled={add.isPending}>Save</Button>
+        </form>
+      )}
+      {add.error && <p className="mt-1 text-sm text-destructive">{(add.error as Error).message}</p>}
+
+      <div className="mt-4 space-y-4">
+        {loans.length === 0 && <p className="text-sm text-muted-foreground">No loans on record.</p>}
+        {loans.map((l) => <LoanCard key={l.id} loan={l} onChange={onChange} />)}
+      </div>
+    </section>
+  );
+}
+
+function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
+  const updFn = useServerFn(updateLoan);
+  const delFn = useServerFn(deleteLoan);
+  const addPay = useServerFn(addLoanPayment);
+  const delPay = useServerFn(deleteLoanPayment);
+
+  const payments = loan.loan_payments ?? [];
+  const principalPaid = payments.reduce((s: number, p: any) => s + Number(p.principal_paid || 0), 0);
+  const intPaid = payments.reduce((s: number, p: any) => s + Number(p.interest_paid || 0), 0);
+  const remaining = Math.max(0, Number(loan.principal) - principalPaid);
+  const interestDue = remaining * Number(loan.monthly_interest_rate || 0.05);
+
+  const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), principal_paid: 0, interest_paid: 0, notes: "" });
+  const addP = useMutation({
+    mutationFn: () =>
+      addPay({
+        data: {
+          loan_id: loan.id,
+          date: pay.date,
+          principal_paid: Number(pay.principal_paid) || 0,
+          interest_paid: Number(pay.interest_paid) || 0,
+          notes: pay.notes || null,
+        },
+      }),
+    onSuccess: () => { setPay({ ...pay, principal_paid: 0, interest_paid: 0, notes: "" }); onChange(); },
+  });
+  const status = useMutation({
+    mutationFn: (s: string) => updFn({ data: { id: loan.id, status: s as any } }),
+    onSuccess: onChange,
+  });
+  const del = useMutation({ mutationFn: () => delFn({ data: { id: loan.id } }), onSuccess: onChange });
+
+  return (
+    <div className="rounded-lg border border-border bg-background p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="font-semibold">Loan · {peso(Number(loan.principal))}</div>
+          <div className="text-xs text-muted-foreground">Released {formatDate(loan.loan_date)} · 5% monthly on balance</div>
+        </div>
+        <div className="flex items-center gap-2">
+          <select
+            className="h-8 rounded-md border border-input bg-card px-2 text-sm capitalize"
+            value={loan.status}
+            onChange={(e) => status.mutate(e.target.value)}
+          >
+            <option value="active">Active</option>
+            <option value="paid">Paid</option>
+            <option value="overdue">Overdue</option>
+            <option value="restructured">Restructured</option>
+          </select>
+          <ConfirmDelete title="Delete this loan?" description="All linked payments will also be deleted." onConfirm={() => del.mutate()}>
+            <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+          </ConfirmDelete>
+        </div>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+        <Stat label="Remaining" value={peso(remaining)} tone={remaining > 0 ? "negative" : undefined} />
+        <Stat label="Principal Paid" value={peso(principalPaid)} />
+        <Stat label="Interest Paid" value={peso(intPaid)} />
+        <Stat label="Interest Due (mo.)" value={peso(interestDue)} />
+      </div>
+
+      <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_140px_140px_1fr_auto]">
+        <Input type="date" value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} required />
+        <Input type="number" step="0.01" min={0} placeholder="Principal" value={pay.principal_paid || ""} onChange={(e) => setPay({ ...pay, principal_paid: Number(e.target.value) })} />
+        <Input type="number" step="0.01" min={0} placeholder="Interest" value={pay.interest_paid || ""} onChange={(e) => setPay({ ...pay, interest_paid: Number(e.target.value) })} />
+        <Input placeholder="Notes" value={pay.notes} onChange={(e) => setPay({ ...pay, notes: e.target.value })} />
+        <Button type="submit" size="sm" disabled={addP.isPending}><Plus className="mr-1 h-4 w-4" /> Pay</Button>
+      </form>
+      {addP.error && <p className="mt-1 text-sm text-destructive">{(addP.error as Error).message}</p>}
+
+      {payments.length > 0 && (
+        <div className="mt-3 overflow-x-auto rounded border border-border">
+          <table className="w-full min-w-[480px] text-sm">
+            <thead className="bg-secondary/50">
+              <tr>{["Date", "Principal", "Interest", "Notes", ""].map((h) => (
+                <th key={h} className="border-b border-border px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{h}</th>
+              ))}</tr>
+            </thead>
+            <tbody>
+              {payments
+                .sort((a: any, b: any) => String(b.date).localeCompare(String(a.date)))
+                .map((p: any) => (
+                  <tr key={p.id} className="border-b border-border last:border-0">
+                    <td className="px-3 py-2">{formatDate(p.date)}</td>
+                    <td className="px-3 py-2 tabular-nums">{peso(Number(p.principal_paid))}</td>
+                    <td className="px-3 py-2 tabular-nums">{peso(Number(p.interest_paid))}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{p.notes ?? "—"}</td>
+                    <td className="px-3 py-2 text-right">
+                      <ConfirmDelete title="Delete this payment?" description="This cannot be undone." onConfirm={() => delPay({ data: { id: p.id } }).then(onChange)}>
+                        <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                      </ConfirmDelete>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: "negative" }) {
+  return (
+    <div>
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className={cn("font-semibold tabular-nums", tone === "negative" && "text-destructive")}>{value}</div>
+    </div>
+  );
+}
+
+function Field({ label, full, children }: { label: string; full?: boolean; children: React.ReactNode }) {
+  return (
+    <label className={cn("block space-y-1", full && "sm:col-span-2")}>
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function ConfirmDelete({ title, description, onConfirm, children }: { title: string; description: string; onConfirm: () => void; children: React.ReactNode }) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>Delete</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
