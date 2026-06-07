@@ -14,7 +14,236 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      activity_log: {
+        Row: {
+          action: string
+          admin_username: string
+          created_at: string
+          id: string
+          member_id: string | null
+          notes: string | null
+        }
+        Insert: {
+          action: string
+          admin_username: string
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          notes?: string | null
+        }
+        Update: {
+          action?: string
+          admin_username?: string
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_log_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admins: {
+        Row: {
+          created_at: string
+          id: string
+          password_hash: string
+          password_salt: string
+          username: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          password_hash: string
+          password_salt: string
+          username: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          password_hash?: string
+          password_salt?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      contributions: {
+        Row: {
+          amount: number
+          created_at: string
+          date: string
+          id: string
+          member_id: string
+          notes: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          date: string
+          id?: string
+          member_id: string
+          notes?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          date?: string
+          id?: string
+          member_id?: string
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contributions_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loan_payments: {
+        Row: {
+          created_at: string
+          date: string
+          id: string
+          interest_paid: number
+          loan_id: string
+          notes: string | null
+          principal_paid: number
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          id?: string
+          interest_paid?: number
+          loan_id: string
+          notes?: string | null
+          principal_paid?: number
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          id?: string
+          interest_paid?: number
+          loan_id?: string
+          notes?: string | null
+          principal_paid?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loan_payments_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loans: {
+        Row: {
+          created_at: string
+          due_date: string | null
+          id: string
+          loan_date: string
+          member_id: string
+          monthly_interest_rate: number
+          notes: string | null
+          principal: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          loan_date: string
+          member_id: string
+          monthly_interest_rate?: number
+          notes?: string | null
+          principal: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          loan_date?: string
+          member_id?: string
+          monthly_interest_rate?: number
+          notes?: string | null
+          principal?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loans_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      members: {
+        Row: {
+          contact: string | null
+          created_at: string
+          id: string
+          last_login: string | null
+          member_code: string
+          name: string
+          notes: string | null
+          pin_hash: string
+          pin_is_temporary: boolean
+          pin_salt: string
+          regular_amount: number
+          starting_balance: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          contact?: string | null
+          created_at?: string
+          id?: string
+          last_login?: string | null
+          member_code: string
+          name: string
+          notes?: string | null
+          pin_hash?: string
+          pin_is_temporary?: boolean
+          pin_salt?: string
+          regular_amount?: number
+          starting_balance?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          contact?: string | null
+          created_at?: string
+          id?: string
+          last_login?: string | null
+          member_code?: string
+          name?: string
+          notes?: string | null
+          pin_hash?: string
+          pin_is_temporary?: boolean
+          pin_salt?: string
+          regular_amount?: number
+          starting_balance?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
