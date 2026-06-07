@@ -1,47 +1,41 @@
 import { Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
-import { Landmark, LayoutDashboard, Users, Menu, X, LogOut } from "lucide-react";
+import { Landmark, Users, LogOut, Menu, X, LayoutDashboard } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/lib/auth";
+import { useCurrentUser, useSignOut } from "@/lib/use-auth";
 
-const PUBLIC_ROUTES = ["/auth"];
+const PUBLIC_ROUTES = ["/auth", "/set-pin"];
 
 export function AppLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { user, isAdmin, loading, signOut } = useAuth();
+  const { data: user, isLoading } = useCurrentUser();
+  const signOut = useSignOut();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
   const isPublic = PUBLIC_ROUTES.includes(pathname);
-  const isAuthed = !!user || isAdmin;
-
-  // Build nav based on role
-  const nav = isAdmin
-    ? [
-        { to: "/", label: "Overview", icon: LayoutDashboard },
-        { to: "/lender", label: "Lender", icon: Landmark },
-        { to: "/borrower", label: "Borrower", icon: Users },
-      ]
-    : [{ to: "/borrower", label: "My Dashboard", icon: Users }];
+  const isAdmin = user?.kind === "admin";
+  const isMember = user?.kind === "member";
 
   useEffect(() => {
-    if (loading) return;
-    if (!isAuthed && !isPublic) {
+    if (isLoading) return;
+    if (!user && !isPublic) {
       navigate({ to: "/auth", replace: true });
       return;
     }
-    // Non-admin Google users cannot access lender or overview
-    if (isAuthed && !isAdmin && (pathname === "/lender" || pathname === "/")) {
+    if (isMember && user.pinIsTemporary && pathname !== "/set-pin") {
+      navigate({ to: "/set-pin", replace: true });
+      return;
+    }
+    if (isMember && (pathname === "/" || pathname.startsWith("/lender"))) {
       navigate({ to: "/borrower", replace: true });
     }
-  }, [loading, isAuthed, isAdmin, isPublic, pathname, navigate]);
+    if (isAdmin && pathname === "/borrower") {
+      navigate({ to: "/lender", replace: true });
+    }
+  }, [isLoading, user, isMember, isAdmin, pathname, isPublic, navigate]);
 
-  const handleSignOut = async () => {
-    await signOut();
-    navigate({ to: "/auth", replace: true });
-  };
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">
         Loading…
@@ -49,7 +43,6 @@ export function AppLayout() {
     );
   }
 
-  // Public route: render without app chrome
   if (isPublic) {
     return (
       <div className="min-h-screen bg-background text-foreground">
@@ -58,13 +51,20 @@ export function AppLayout() {
     );
   }
 
-  if (!isAuthed) return null; // redirecting
+  if (!user) return null;
+
+  const nav = isAdmin
+    ? [
+        { to: "/lender", label: "Overview", icon: LayoutDashboard },
+        { to: "/lender/members", label: "Members", icon: Users },
+      ]
+    : [{ to: "/borrower", label: "My Account", icon: Users }];
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <Link to={isAdmin ? "/" : "/borrower"} className="flex items-center gap-2">
+          <Link to={isAdmin ? "/lender" : "/borrower"} className="flex items-center gap-2">
             <div className="grid h-8 w-8 place-items-center rounded-md bg-primary text-primary-foreground">
               <Landmark className="h-4 w-4" />
             </div>
@@ -73,7 +73,7 @@ export function AppLayout() {
 
           <nav className="hidden items-center gap-1 md:flex">
             {nav.map((n) => {
-              const active = pathname === n.to;
+              const active = pathname === n.to || (n.to !== "/lender" && pathname.startsWith(n.to));
               return (
                 <Link
                   key={n.to}
@@ -93,16 +93,14 @@ export function AppLayout() {
 
           <div className="flex items-center gap-2">
             <span className="hidden text-xs text-muted-foreground sm:inline">
-              {isAdmin ? "Admin" : user?.email}
+              {isAdmin ? `Admin · ${user.username}` : `${user.name} · ${user.memberCode}`}
             </span>
             <button
-              onClick={handleSignOut}
+              onClick={signOut}
               className="hidden items-center gap-1 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground md:inline-flex"
-              aria-label="Sign out"
             >
               <LogOut className="h-4 w-4" /> Sign out
             </button>
-
             <button
               onClick={() => setOpen((v) => !v)}
               className="rounded-md p-2 text-muted-foreground hover:bg-secondary md:hidden"
@@ -117,8 +115,8 @@ export function AppLayout() {
           <div className="border-t border-border bg-card md:hidden">
             <nav className="mx-auto flex max-w-7xl flex-col px-4 py-2">
               {nav.map((n) => {
-                const active = pathname === n.to;
                 const Icon = n.icon;
+                const active = pathname === n.to;
                 return (
                   <Link
                     key={n.to}
@@ -126,9 +124,7 @@ export function AppLayout() {
                     onClick={() => setOpen(false)}
                     className={cn(
                       "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium",
-                      active
-                        ? "bg-primary text-primary-foreground"
-                        : "text-foreground hover:bg-secondary",
+                      active ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary",
                     )}
                   >
                     <Icon className="h-4 w-4" />
@@ -137,7 +133,7 @@ export function AppLayout() {
                 );
               })}
               <button
-                onClick={handleSignOut}
+                onClick={() => { setOpen(false); signOut(); }}
                 className="mt-1 flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-secondary"
               >
                 <LogOut className="h-4 w-4" /> Sign out
