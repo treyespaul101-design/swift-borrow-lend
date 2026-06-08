@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useCurrentUser, useSignOut } from "@/lib/use-auth";
 
-const PUBLIC_ROUTES = ["/auth", "/set-pin"];
-
 export function AppLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { data: user, isLoading } = useCurrentUser();
@@ -13,27 +11,41 @@ export function AppLayout() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
-  const isPublic = PUBLIC_ROUTES.includes(pathname);
   const isAdmin = user?.kind === "admin";
   const isMember = user?.kind === "member";
+  const isAuthRoute = pathname === "/auth";
+  const isAdminRoute = pathname === "/lender" || pathname.startsWith("/lender/");
+  const isBorrowerRoute = pathname === "/borrower" || pathname.startsWith("/borrower/");
+  const isSetPinRoute = pathname === "/set-pin";
 
   useEffect(() => {
     if (isLoading) return;
-    if (!user && !isPublic) {
+
+    if (isSetPinRoute) {
       navigate({ to: "/auth", replace: true });
       return;
     }
-    if (isMember && user.pinIsTemporary && pathname !== "/set-pin") {
-      navigate({ to: "/set-pin", replace: true });
+
+    if (pathname === "/") {
+      navigate({ to: isAdmin ? "/lender" : isMember ? "/borrower" : "/auth", replace: true });
       return;
     }
-    if (isMember && (pathname === "/" || pathname.startsWith("/lender"))) {
-      navigate({ to: "/borrower", replace: true });
+
+    if (isAuthRoute) {
+      if (isAdmin) navigate({ to: "/lender", replace: true });
+      if (isMember) navigate({ to: "/borrower", replace: true });
+      return;
     }
-    if (isAdmin && pathname === "/borrower") {
-      navigate({ to: "/lender", replace: true });
+
+    if (isAdminRoute && !isAdmin) {
+      navigate({ to: "/auth", replace: true });
+      return;
     }
-  }, [isLoading, user, isMember, isAdmin, pathname, isPublic, navigate]);
+
+    if (isBorrowerRoute && !(isMember && user?.memberCode)) {
+      navigate({ to: "/auth", replace: true });
+    }
+  }, [isLoading, user, isMember, isAdmin, pathname, isAuthRoute, isAdminRoute, isBorrowerRoute, isSetPinRoute, navigate]);
 
   if (isLoading) {
     return (
@@ -43,7 +55,7 @@ export function AppLayout() {
     );
   }
 
-  if (isPublic) {
+  if (isAuthRoute || isSetPinRoute) {
     return (
       <div className="min-h-screen bg-background text-foreground">
         <Outlet />
@@ -93,7 +105,7 @@ export function AppLayout() {
 
           <div className="flex items-center gap-2">
             <span className="hidden text-xs text-muted-foreground sm:inline">
-              {isAdmin ? `Admin · ${user.username}` : `${user.name} · ${user.memberCode}`}
+              {isAdmin ? `Admin · ${user.username}` : `Member · ${user.memberCode}`}
             </span>
             <button
               onClick={signOut}

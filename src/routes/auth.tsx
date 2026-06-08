@@ -1,12 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Landmark, ShieldCheck, KeyRound, User } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Landmark, ShieldCheck, User } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { loginMember, loginAdmin } from "@/lib/auth.functions";
+import { lookupMemberAccess } from "@/lib/auth.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { setAdminAccess, setMemberAccess } from "@/lib/use-auth";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -55,17 +56,23 @@ function AuthPage() {
 }
 
 function MemberForm() {
-  const fn = useServerFn(loginMember);
+  const fn = useServerFn(lookupMemberAccess);
   const navigate = useNavigate();
-  const qc = useQueryClient();
   const [code, setCode] = useState("");
-  const [pin, setPin] = useState("");
+  const [status, setStatus] = useState<{ tone: "success" | "error"; message: string } | null>(null);
   const mut = useMutation({
-    mutationFn: (v: { code: string; pin: string }) => fn({ data: v }),
+    mutationFn: (v: { code: string }) => fn({ data: v }),
     onSuccess: async (res) => {
-      qc.setQueryData(["currentUser"], res.user);
-      await qc.invalidateQueries({ queryKey: ["currentUser"] });
-      navigate({ to: res.requirePinSetup ? "/set-pin" : "/borrower", replace: true });
+      if (!res.ok) {
+        setStatus({ tone: "error", message: res.message });
+        return;
+      }
+
+      setMemberAccess(res.member);
+      setStatus({ tone: "success", message: res.message });
+      window.setTimeout(() => {
+        navigate({ to: "/borrower", replace: true });
+      }, 250);
     },
   });
 
@@ -73,7 +80,8 @@ function MemberForm() {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        mut.mutate({ code, pin });
+        setStatus(null);
+        mut.mutate({ code });
       }}
       className="space-y-3"
     >
@@ -88,78 +96,61 @@ function MemberForm() {
           maxLength={20}
         />
       </div>
-      <div className="relative">
-        <KeyRound className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="password"
-          placeholder="4-digit PIN"
-          value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-          className="pl-8 tracking-widest"
-          inputMode="numeric"
-          maxLength={4}
-          autoComplete="current-password"
-        />
-      </div>
       <Button type="submit" className="w-full" disabled={mut.isPending}>
-        {mut.isPending ? "Signing in…" : "Access My Account"}
+        {mut.isPending ? "Checking member code…" : "Access My Account"}
       </Button>
       {mut.error && <p className="text-sm text-destructive">{(mut.error as Error).message}</p>}
-      <p className="text-center text-xs text-muted-foreground">
-        First time? Use PIN <span className="font-medium">0000</span> to set up your account.
-      </p>
+      {status && (
+        <p className={cn("text-sm", status.tone === "success" ? "text-success" : "text-destructive")}>
+          {status.message}
+        </p>
+      )}
+      <p className="text-center text-xs text-muted-foreground">Use your member code to open your read-only account.</p>
     </form>
   );
 }
 
 function AdminForm() {
-  const fn = useServerFn(loginAdmin);
   const navigate = useNavigate();
-  const qc = useQueryClient();
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("");
-  const mut = useMutation({
-    mutationFn: (v: { username: string; password: string }) => fn({ data: v }),
-    onSuccess: async (res) => {
-      qc.setQueryData(["currentUser"], res.user);
-      await qc.invalidateQueries({ queryKey: ["currentUser"] });
-      navigate({ to: "/lender", replace: true });
-    },
-  });
+  const [passcode, setPasscode] = useState("");
+  const [status, setStatus] = useState<{ tone: "success" | "error"; message: string } | null>(null);
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        mut.mutate({ username, password });
+        if (passcode === "PAUL2026") {
+          setAdminAccess();
+          setStatus({ tone: "success", message: "Admin login success" });
+          window.setTimeout(() => {
+            navigate({ to: "/lender", replace: true });
+          }, 250);
+          return;
+        }
+
+        setStatus({ tone: "error", message: "Invalid admin passcode." });
       }}
       className="space-y-3"
     >
       <div className="relative">
-        <User className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          placeholder="Admin Username"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          className="pl-8"
-          autoComplete="username"
-        />
-      </div>
-      <div className="relative">
         <ShieldCheck className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="password"
-          placeholder="Admin Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Admin Passcode"
+          value={passcode}
+          onChange={(e) => setPasscode(e.target.value)}
           className="pl-8"
           autoComplete="current-password"
         />
       </div>
-      <Button type="submit" className="w-full" disabled={mut.isPending}>
-        {mut.isPending ? "Signing in…" : "Sign in as Admin"}
+      <Button type="submit" className="w-full">
+        Enter Admin Dashboard
       </Button>
-      {mut.error && <p className="text-sm text-destructive">{(mut.error as Error).message}</p>}
+      {status && (
+        <p className={cn("text-sm", status.tone === "success" ? "text-success" : "text-destructive")}>
+          {status.message}
+        </p>
+      )}
     </form>
   );
 }

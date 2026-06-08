@@ -6,6 +6,7 @@ import { StatCard } from "@/components/StatCard";
 import { peso, formatDate } from "@/lib/format";
 import { Wallet, HandCoins, TrendingUp, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useCurrentUser } from "@/lib/use-auth";
 
 export const Route = createFileRoute("/borrower")({
   head: () => ({ meta: [{ title: "My Account — Sinking Fund" }] }),
@@ -13,10 +14,17 @@ export const Route = createFileRoute("/borrower")({
 });
 
 function MyDashboard() {
+  const { data: currentUser, isLoading: authLoading } = useCurrentUser();
   const fn = useServerFn(getMyDashboard);
-  const { data, isLoading, error } = useQuery({ queryKey: ["myDashboard"], queryFn: () => fn() });
+  const member = currentUser?.kind === "member" ? currentUser : null;
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["myDashboard", member?.memberId],
+    enabled: !!member,
+    queryFn: () => fn({ data: { memberId: member!.memberId, memberCode: member!.memberCode } }),
+  });
 
-  if (isLoading) return <div className="text-sm text-muted-foreground">Loading…</div>;
+  if (authLoading || isLoading) return <div className="text-sm text-muted-foreground">Loading…</div>;
+  if (!member) return <div className="text-sm text-muted-foreground">Redirecting…</div>;
   if (error || !data) return <div className="text-sm text-destructive">{(error as Error)?.message || "Failed to load"}</div>;
 
   const m: any = data.member;
