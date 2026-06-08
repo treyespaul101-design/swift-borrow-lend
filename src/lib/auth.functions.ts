@@ -95,7 +95,8 @@ export const loginAdmin = createServerFn({ method: "POST" })
 
     const session = await getSession();
     await session.update({ kind: "admin", username: admin.username });
-    return { ok: true };
+    const user: CurrentUser = { kind: "admin", username: admin.username };
+    return { ok: true, user };
   });
 
 export const logout = createServerFn({ method: "POST" }).handler(async () => {
