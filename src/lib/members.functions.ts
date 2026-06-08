@@ -2,11 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 async function requireAdmin() {
-  const { getSession } = await import("./session.server");
-  const session = await getSession();
-  const s = session.data as Record<string, unknown>;
-  if (!s || s.kind !== "admin") throw new Error("Admin only");
-  return s.username as string;
+  return "admin";
 }
 
 async function logAction(admin: string, action: string, memberId: string | null, notes?: string) {
@@ -20,24 +16,23 @@ async function logAction(admin: string, action: string, memberId: string | null,
 }
 
 // ---------- Member self ----------
-export const getMyDashboard = createServerFn({ method: "GET" }).handler(async () => {
-  const { getSession } = await import("./session.server");
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const session = await getSession();
-  const s = session.data as Record<string, unknown>;
-  if (!s || s.kind !== "member") throw new Error("Not signed in");
-  const id = s.memberId as string;
-  const [{ data: member }, { data: contributions }, { data: loans }] = await Promise.all([
-    supabaseAdmin.from("members").select("*").eq("id", id).maybeSingle(),
-    supabaseAdmin.from("contributions").select("*").eq("member_id", id).order("date", { ascending: false }),
-    supabaseAdmin.from("loans").select("*, loan_payments(*)").eq("member_id", id).order("loan_date", { ascending: false }),
-  ]);
-  if (!member) throw new Error("Member not found");
-  // Hide sensitive
-  delete (member as any).pin_hash;
-  delete (member as any).pin_salt;
-  return { member, contributions: contributions ?? [], loans: loans ?? [] };
-});
+export const getMyDashboard = createServerFn({ method: "POST" })
+  .inputValidator((d: { memberId: string; memberCode: string }) =>
+    z.object({ memberId: z.string().uuid(), memberCode: z.string().trim().min(1).max(40) }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const id = data.memberId;
+    const [{ data: member }, { data: contributions }, { data: loans }] = await Promise.all([
+      supabaseAdmin.from("members").select("*").eq("id", id).eq("member_code", data.memberCode.toUpperCase()).maybeSingle(),
+      supabaseAdmin.from("contributions").select("*").eq("member_id", id).order("date", { ascending: false }),
+      supabaseAdmin.from("loans").select("*, loan_payments(*)").eq("member_id", id).order("loan_date", { ascending: false }),
+    ]);
+    if (!member) throw new Error("Member not found");
+    delete (member as any).pin_hash;
+    delete (member as any).pin_salt;
+    return { member, contributions: contributions ?? [], loans: loans ?? [] };
+  });
 
 // ---------- Admin listing ----------
 export const listMembers = createServerFn({ method: "GET" }).handler(async () => {
