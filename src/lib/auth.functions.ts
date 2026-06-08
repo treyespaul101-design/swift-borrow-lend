@@ -64,7 +64,14 @@ export const loginMember = createServerFn({ method: "POST" })
     const session = await getSession();
     await session.update({ kind: "member", memberId: member.id });
     await supabaseAdmin.from("members").update({ last_login: new Date().toISOString() }).eq("id", member.id);
-    return { requirePinSetup: member.pin_is_temporary };
+    const user: CurrentUser = {
+      kind: "member",
+      memberId: member.id,
+      name: member.name,
+      memberCode: member.member_code,
+      pinIsTemporary: member.pin_is_temporary,
+    };
+    return { requirePinSetup: member.pin_is_temporary, user };
   });
 
 export const loginAdmin = createServerFn({ method: "POST" })
