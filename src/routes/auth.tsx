@@ -63,6 +63,7 @@ function MemberForm() {
   const mut = useMutation({
     mutationFn: (v: { code: string; pin: string }) => fn({ data: v }),
     onSuccess: async (res) => {
+      qc.setQueryData(["currentUser"], res.user);
       await qc.invalidateQueries({ queryKey: ["currentUser"] });
       navigate({ to: res.requirePinSetup ? "/set-pin" : "/borrower", replace: true });
     },
