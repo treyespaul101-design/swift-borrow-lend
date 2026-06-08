@@ -120,7 +120,8 @@ function AdminForm() {
   const [password, setPassword] = useState("");
   const mut = useMutation({
     mutationFn: (v: { username: string; password: string }) => fn({ data: v }),
-    onSuccess: async () => {
+    onSuccess: async (res) => {
+      qc.setQueryData(["currentUser"], res.user);
       await qc.invalidateQueries({ queryKey: ["currentUser"] });
       navigate({ to: "/lender", replace: true });
     },
