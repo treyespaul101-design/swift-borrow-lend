@@ -20,7 +20,10 @@ function MyDashboard() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["myDashboard", member?.memberId],
     enabled: !!member,
-    queryFn: () => fn({ data: { memberId: member!.memberId, memberCode: member!.memberCode } }),
+    queryFn: async () => {
+      if (!member) throw new Error("Not signed in");
+      return fn({ data: { memberId: member.memberId, memberCode: member.memberCode } });
+    },
   });
 
   if (authLoading || isLoading) return <div className="text-sm text-muted-foreground">Loading…</div>;

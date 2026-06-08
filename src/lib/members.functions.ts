@@ -16,10 +16,6 @@ async function logAction(admin: string, action: string, memberId: string | null,
 }
 
 // ---------- Member self ----------
-export const getMyDashboard = createServerFn({ method: "GET" }).handler(async () => {
-  throw new Error("Missing member access details");
-});
-
 export const getMyDashboard = createServerFn({ method: "POST" })
   .inputValidator((d: { memberId: string; memberCode: string }) =>
     z.object({ memberId: z.string().uuid(), memberCode: z.string().trim().min(1).max(40) }).parse(d),
@@ -27,7 +23,7 @@ export const getMyDashboard = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const id = data.memberId;
-  const [{ data: member }, { data: contributions }, { data: loans }] = await Promise.all([
+    const [{ data: member }, { data: contributions }, { data: loans }] = await Promise.all([
       supabaseAdmin.from("members").select("*").eq("id", id).eq("member_code", data.memberCode.toUpperCase()).maybeSingle(),
       supabaseAdmin.from("contributions").select("*").eq("member_id", id).order("date", { ascending: false }),
       supabaseAdmin.from("loans").select("*, loan_payments(*)").eq("member_id", id).order("loan_date", { ascending: false }),
