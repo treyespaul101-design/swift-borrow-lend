@@ -10,21 +10,16 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SetPinRouteImport } from './routes/set-pin'
-import { Route as LenderRouteImport } from './routes/lender'
 import { Route as BorrowerRouteImport } from './routes/borrower'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as LenderMembersRouteImport } from './routes/lender.members'
+import { Route as LenderIndexRouteImport } from './routes/lender.index'
+import { Route as LenderMembersIndexRouteImport } from './routes/lender.members.index'
 import { Route as LenderMembersIdRouteImport } from './routes/lender.members.$id'
 
 const SetPinRoute = SetPinRouteImport.update({
   id: '/set-pin',
   path: '/set-pin',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LenderRoute = LenderRouteImport.update({
-  id: '/lender',
-  path: '/lender',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BorrowerRoute = BorrowerRouteImport.update({
@@ -42,10 +37,15 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LenderMembersRoute = LenderMembersRouteImport.update({
-  id: '/members',
-  path: '/members',
-  getParentRoute: () => LenderRoute,
+const LenderIndexRoute = LenderIndexRouteImport.update({
+  id: '/lender/',
+  path: '/lender/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LenderMembersIndexRoute = LenderMembersIndexRouteImport.update({
+  id: '/lender/members/',
+  path: '/lender/members/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LenderMembersIdRoute = LenderMembersIdRouteImport.update({
   id: '/$id',
@@ -57,29 +57,29 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/borrower': typeof BorrowerRoute
-  '/lender': typeof LenderRouteWithChildren
   '/set-pin': typeof SetPinRoute
-  '/lender/members': typeof LenderMembersRouteWithChildren
+  '/lender/': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
+  '/lender/members/': typeof LenderMembersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/borrower': typeof BorrowerRoute
-  '/lender': typeof LenderRouteWithChildren
   '/set-pin': typeof SetPinRoute
-  '/lender/members': typeof LenderMembersRouteWithChildren
+  '/lender': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
+  '/lender/members': typeof LenderMembersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/borrower': typeof BorrowerRoute
-  '/lender': typeof LenderRouteWithChildren
   '/set-pin': typeof SetPinRoute
-  '/lender/members': typeof LenderMembersRouteWithChildren
+  '/lender/': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
+  '/lender/members/': typeof LenderMembersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -87,36 +87,37 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/borrower'
-    | '/lender'
     | '/set-pin'
-    | '/lender/members'
+    | '/lender/'
     | '/lender/members/$id'
+    | '/lender/members/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/borrower'
-    | '/lender'
     | '/set-pin'
-    | '/lender/members'
+    | '/lender'
     | '/lender/members/$id'
+    | '/lender/members'
   id:
     | '__root__'
     | '/'
     | '/auth'
     | '/borrower'
-    | '/lender'
     | '/set-pin'
-    | '/lender/members'
+    | '/lender/'
     | '/lender/members/$id'
+    | '/lender/members/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
   BorrowerRoute: typeof BorrowerRoute
-  LenderRoute: typeof LenderRouteWithChildren
   SetPinRoute: typeof SetPinRoute
+  LenderIndexRoute: typeof LenderIndexRoute
+  LenderMembersIndexRoute: typeof LenderMembersIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -126,13 +127,6 @@ declare module '@tanstack/react-router' {
       path: '/set-pin'
       fullPath: '/set-pin'
       preLoaderRoute: typeof SetPinRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lender': {
-      id: '/lender'
-      path: '/lender'
-      fullPath: '/lender'
-      preLoaderRoute: typeof LenderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/borrower': {
@@ -156,12 +150,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lender/members': {
-      id: '/lender/members'
-      path: '/members'
-      fullPath: '/lender/members'
-      preLoaderRoute: typeof LenderMembersRouteImport
-      parentRoute: typeof LenderRoute
+    '/lender/': {
+      id: '/lender/'
+      path: '/lender'
+      fullPath: '/lender/'
+      preLoaderRoute: typeof LenderIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lender/members/': {
+      id: '/lender/members/'
+      path: '/lender/members'
+      fullPath: '/lender/members/'
+      preLoaderRoute: typeof LenderMembersIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/lender/members/$id': {
       id: '/lender/members/$id'
@@ -173,36 +174,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface LenderMembersRouteChildren {
-  LenderMembersIdRoute: typeof LenderMembersIdRoute
-}
-
-const LenderMembersRouteChildren: LenderMembersRouteChildren = {
-  LenderMembersIdRoute: LenderMembersIdRoute,
-}
-
-const LenderMembersRouteWithChildren = LenderMembersRoute._addFileChildren(
-  LenderMembersRouteChildren,
-)
-
-interface LenderRouteChildren {
-  LenderMembersRoute: typeof LenderMembersRouteWithChildren
-}
-
-const LenderRouteChildren: LenderRouteChildren = {
-  LenderMembersRoute: LenderMembersRouteWithChildren,
-}
-
-const LenderRouteWithChildren =
-  LenderRoute._addFileChildren(LenderRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
   BorrowerRoute: BorrowerRoute,
-  LenderRoute: LenderRouteWithChildren,
   SetPinRoute: SetPinRoute,
+  LenderIndexRoute: LenderIndexRoute,
+  LenderMembersIndexRoute: LenderMembersIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

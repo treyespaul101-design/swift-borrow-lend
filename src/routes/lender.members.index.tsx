@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Plus, Search, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/lender/members")({
+export const Route = createFileRoute("/lender/members/")({
   head: () => ({ meta: [{ title: "Members — Admin" }] }),
   component: MembersPage,
 });

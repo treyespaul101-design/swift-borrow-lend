@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/lender")({
+export const Route = createFileRoute("/lender/")({
   head: () => ({ meta: [{ title: "Admin Dashboard — Sinking Fund" }] }),
   component: AdminOverview,
 });
