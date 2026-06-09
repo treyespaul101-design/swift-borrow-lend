@@ -320,7 +320,13 @@ function LoansSection({ memberId, loans, onChange }: { memberId: string; loans: 
           status: "active",
         },
       }),
-    onSuccess: () => { setOpen(false); setForm({ principal: 0, loan_date: new Date().toISOString().slice(0, 10), due_date: "" }); onChange(); },
+    onSuccess: () => {
+      setOpen(false);
+      setForm({ principal: 0, loan_date: new Date().toISOString().slice(0, 10), due_date: "" });
+      onChange();
+      toast.success("Loan added");
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Add failed"),
   });
 
   return (
@@ -354,6 +360,7 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
   const updFn = useServerFn(updateLoan);
   const delFn = useServerFn(deleteLoan);
   const addPay = useServerFn(addLoanPayment);
+  const updPay = useServerFn(updateLoanPayment);
   const delPay = useServerFn(deleteLoanPayment);
 
   const payments = loan.loan_payments ?? [];
@@ -361,6 +368,28 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
   const intPaid = payments.reduce((s: number, p: any) => s + Number(p.interest_paid || 0), 0);
   const remaining = Math.max(0, Number(loan.principal) - principalPaid);
   const interestDue = remaining * Number(loan.monthly_interest_rate || 0.05);
+
+  const [showDetails, setShowDetails] = useState(false);
+  const [details, setDetails] = useState({
+    principal: Number(loan.principal),
+    loan_date: loan.loan_date,
+    due_date: loan.due_date ?? "",
+    notes: loan.notes ?? "",
+  });
+  const saveDetails = useMutation({
+    mutationFn: () =>
+      updFn({
+        data: {
+          id: loan.id,
+          principal: Number(details.principal),
+          loan_date: details.loan_date,
+          due_date: details.due_date || null,
+          notes: details.notes || null,
+        },
+      }),
+    onSuccess: () => { setShowDetails(false); onChange(); toast.success("Loan updated"); },
+    onError: (e: any) => toast.error(e?.message ?? "Update failed"),
+  });
 
   const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), principal_paid: 0, interest_paid: 0, notes: "" });
   const addP = useMutation({
@@ -374,20 +403,28 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
           notes: pay.notes || null,
         },
       }),
-    onSuccess: () => { setPay({ ...pay, principal_paid: 0, interest_paid: 0, notes: "" }); onChange(); },
+    onSuccess: () => { setPay({ ...pay, principal_paid: 0, interest_paid: 0, notes: "" }); onChange(); toast.success("Payment recorded"); },
+    onError: (e: any) => toast.error(e?.message ?? "Payment failed"),
   });
   const status = useMutation({
     mutationFn: (s: string) => updFn({ data: { id: loan.id, status: s as any } }),
-    onSuccess: onChange,
+    onSuccess: () => { onChange(); toast.success("Loan status changed"); },
   });
-  const del = useMutation({ mutationFn: () => delFn({ data: { id: loan.id } }), onSuccess: onChange });
+  const del = useMutation({
+    mutationFn: () => delFn({ data: { id: loan.id } }),
+    onSuccess: () => { onChange(); toast.success("Loan deleted"); },
+  });
 
   return (
     <div className="rounded-lg border border-border bg-background p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="font-semibold">Loan · {peso(Number(loan.principal))}</div>
-          <div className="text-xs text-muted-foreground">Released {formatDate(loan.loan_date)} · 5% monthly on balance</div>
+          <div className="text-xs text-muted-foreground">
+            Released {formatDate(loan.loan_date)} · 5% monthly on balance
+            {loan.due_date && <> · Due {formatDate(loan.due_date)}</>}
+          </div>
+          {loan.notes && <div className="mt-1 text-xs text-muted-foreground italic">{loan.notes}</div>}
         </div>
         <div className="flex items-center gap-2">
           <select
@@ -400,11 +437,36 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
             <option value="overdue">Overdue</option>
             <option value="restructured">Restructured</option>
           </select>
+          <Button size="sm" variant="ghost" onClick={() => setShowDetails((v) => !v)}>
+            {showDetails ? "Close" : "Edit"}
+          </Button>
           <ConfirmDelete title="Delete this loan?" description="All linked payments will also be deleted." onConfirm={() => del.mutate()}>
             <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
           </ConfirmDelete>
         </div>
       </div>
+
+      {showDetails && (
+        <div className="mt-3 grid gap-2 rounded-md border border-border bg-card p-3 sm:grid-cols-4">
+          <Field label="Principal">
+            <Input type="number" step="0.01" value={details.principal} onChange={(e) => setDetails({ ...details, principal: Number(e.target.value) })} />
+          </Field>
+          <Field label="Loan date">
+            <Input type="date" value={details.loan_date} onChange={(e) => setDetails({ ...details, loan_date: e.target.value })} />
+          </Field>
+          <Field label="Due date">
+            <Input type="date" value={details.due_date} onChange={(e) => setDetails({ ...details, due_date: e.target.value })} />
+          </Field>
+          <Field label="Notes">
+            <Input value={details.notes} onChange={(e) => setDetails({ ...details, notes: e.target.value })} />
+          </Field>
+          <div className="sm:col-span-4">
+            <Button size="sm" onClick={() => saveDetails.mutate()} disabled={saveDetails.isPending}>
+              <Save className="mr-1 h-4 w-4" /> Save loan
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
         <Stat label="Remaining" value={peso(remaining)} tone={remaining > 0 ? "negative" : undefined} />
@@ -424,7 +486,7 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
 
       {payments.length > 0 && (
         <div className="mt-3 overflow-x-auto rounded border border-border">
-          <table className="w-full min-w-[480px] text-sm">
+          <table className="w-full min-w-[560px] text-sm">
             <thead className="bg-secondary/50">
               <tr>{["Date", "Principal", "Interest", "Notes", ""].map((h) => (
                 <th key={h} className="border-b border-border px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{h}</th>
@@ -432,25 +494,73 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
             </thead>
             <tbody>
               {payments
+                .slice()
                 .sort((a: any, b: any) => String(b.date).localeCompare(String(a.date)))
                 .map((p: any) => (
-                  <tr key={p.id} className="border-b border-border last:border-0">
-                    <td className="px-3 py-2">{formatDate(p.date)}</td>
-                    <td className="px-3 py-2 tabular-nums">{peso(Number(p.principal_paid))}</td>
-                    <td className="px-3 py-2 tabular-nums">{peso(Number(p.interest_paid))}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{p.notes ?? "—"}</td>
-                    <td className="px-3 py-2 text-right">
-                      <ConfirmDelete title="Delete this payment?" description="This cannot be undone." onConfirm={() => delPay({ data: { id: p.id } }).then(onChange)}>
-                        <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                      </ConfirmDelete>
-                    </td>
-                  </tr>
+                  <EditablePaymentRow key={p.id} row={p} updFn={updPay} delFn={delPay} onChange={onChange} />
                 ))}
             </tbody>
           </table>
         </div>
       )}
     </div>
+  );
+}
+
+function EditablePaymentRow({ row, updFn, delFn, onChange }: any) {
+  const [edit, setEdit] = useState(false);
+  const [v, setV] = useState({
+    date: row.date,
+    principal_paid: Number(row.principal_paid),
+    interest_paid: Number(row.interest_paid),
+    notes: row.notes ?? "",
+  });
+  const upd = useMutation({
+    mutationFn: () =>
+      updFn({
+        data: {
+          id: row.id,
+          date: v.date,
+          principal_paid: Number(v.principal_paid),
+          interest_paid: Number(v.interest_paid),
+          notes: v.notes || null,
+        },
+      }),
+    onSuccess: () => { setEdit(false); onChange(); toast.success("Payment updated"); },
+    onError: (e: any) => toast.error(e?.message ?? "Update failed"),
+  });
+  const del = useMutation({
+    mutationFn: () => delFn({ data: { id: row.id } }),
+    onSuccess: () => { onChange(); toast.success("Payment deleted"); },
+  });
+
+  if (edit) {
+    return (
+      <tr className="border-b border-border">
+        <td className="px-3 py-2"><Input type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} /></td>
+        <td className="px-3 py-2"><Input type="number" step="0.01" value={v.principal_paid} onChange={(e) => setV({ ...v, principal_paid: Number(e.target.value) })} /></td>
+        <td className="px-3 py-2"><Input type="number" step="0.01" value={v.interest_paid} onChange={(e) => setV({ ...v, interest_paid: Number(e.target.value) })} /></td>
+        <td className="px-3 py-2"><Input value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></td>
+        <td className="px-3 py-2 text-right">
+          <Button size="sm" onClick={() => upd.mutate()} disabled={upd.isPending}>Save</Button>{" "}
+          <Button size="sm" variant="ghost" onClick={() => setEdit(false)}>Cancel</Button>
+        </td>
+      </tr>
+    );
+  }
+  return (
+    <tr className="border-b border-border last:border-0">
+      <td className="px-3 py-2">{formatDate(row.date)}</td>
+      <td className="px-3 py-2 tabular-nums">{peso(Number(row.principal_paid))}</td>
+      <td className="px-3 py-2 tabular-nums">{peso(Number(row.interest_paid))}</td>
+      <td className="px-3 py-2 text-muted-foreground">{row.notes ?? "—"}</td>
+      <td className="px-3 py-2 text-right">
+        <Button size="sm" variant="ghost" onClick={() => setEdit(true)}>Edit</Button>
+        <ConfirmDelete title="Delete this payment?" description="This cannot be undone." onConfirm={() => del.mutate()}>
+          <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+        </ConfirmDelete>
+      </td>
+    </tr>
   );
 }
 
