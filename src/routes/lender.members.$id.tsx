@@ -218,7 +218,8 @@ function ContributionsSection({ memberId, rows, onChange }: { memberId: string; 
 
   const add = useMutation({
     mutationFn: () => addFn({ data: { member_id: memberId, date, amount: Number(amount), notes: notes || null } }),
-    onSuccess: () => { setAmount(0); setNotes(""); onChange(); },
+    onSuccess: () => { setAmount(0); setNotes(""); onChange(); toast.success("Contribution added"); },
+    onError: (e: any) => toast.error(e?.message ?? "Add failed"),
   });
 
   const total = rows.reduce((s, r) => s + Number(r.amount), 0);
@@ -267,9 +268,13 @@ function EditableContribRow({ row, updFn, delFn, onChange }: any) {
   const [v, setV] = useState({ date: row.date, amount: Number(row.amount), notes: row.notes ?? "" });
   const upd = useMutation({
     mutationFn: () => updFn({ data: { id: row.id, ...v, notes: v.notes || null, amount: Number(v.amount) } }),
-    onSuccess: () => { setEdit(false); onChange(); },
+    onSuccess: () => { setEdit(false); onChange(); toast.success("Contribution updated"); },
+    onError: (e: any) => toast.error(e?.message ?? "Update failed"),
   });
-  const del = useMutation({ mutationFn: () => delFn({ data: { id: row.id } }), onSuccess: onChange });
+  const del = useMutation({
+    mutationFn: () => delFn({ data: { id: row.id } }),
+    onSuccess: () => { onChange(); toast.success("Contribution deleted"); },
+  });
 
   if (edit) {
     return (
