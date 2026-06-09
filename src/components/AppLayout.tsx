@@ -1,6 +1,7 @@
 import { Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
 import { Landmark, Users, LogOut, Menu, X, LayoutDashboard } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { useCurrentUser, useSignOut } from "@/lib/use-auth";
 
@@ -162,6 +163,7 @@ export function AppLayout() {
       <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">
         © {new Date().getFullYear()} Sinking Fund Tracker
       </footer>
+      <Toaster position="top-right" richColors />
     </div>
   );
 }
