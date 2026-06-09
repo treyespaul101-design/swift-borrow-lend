@@ -3,10 +3,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { listMembers, addMember } from "@/lib/members.functions";
 import { useState, useMemo } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { Plus, Search, ChevronRight } from "lucide-react";
+import { Plus, Search, ChevronRight, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/lender/members/")({
@@ -60,7 +61,26 @@ function MembersPage() {
             {rows.map((m, i) => (
               <tr key={m.id} className={cn("border-b border-border last:border-0 hover:bg-muted/40", i % 2 && "bg-muted/20")}>
                 <td className="px-3 py-2 font-medium">{m.name}</td>
-                <td className="px-3 py-2 font-mono text-xs">{m.member_code}</td>
+                <td className="px-3 py-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs">{m.member_code}</span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-6 px-2 text-xs"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(m.member_code);
+                          toast.success("Member code copied");
+                        } catch {
+                          toast.error("Copy failed");
+                        }
+                      }}
+                    >
+                      <Copy className="mr-1 h-3 w-3" /> Copy
+                    </Button>
+                  </div>
+                </td>
                 <td className="px-3 py-2 text-muted-foreground">{m.contact ?? "—"}</td>
                 <td className="px-3 py-2 tabular-nums">{Number(m.regular_amount).toLocaleString()}</td>
                 <td className="px-3 py-2 capitalize">{m.status}</td>
