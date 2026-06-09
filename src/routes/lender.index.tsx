@@ -1,13 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { getAdminOverview } from "@/lib/members.functions";
+import { getAdminOverview, getBackupData } from "@/lib/members.functions";
 import { importSeedData } from "@/lib/seed.functions";
 import { StatCard } from "@/components/StatCard";
 import { peso, formatDate } from "@/lib/format";
-import { Wallet, HandCoins, TrendingUp, AlertCircle, Users, Database } from "lucide-react";
+import { Wallet, HandCoins, TrendingUp, AlertCircle, Users, Database, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/lender/")({
@@ -20,11 +21,28 @@ const PIE_COLORS = ["oklch(0.55 0.12 240)", "oklch(0.55 0.2 27)", "oklch(0.72 0.
 function AdminOverview() {
   const fn = useServerFn(getAdminOverview);
   const seedFn = useServerFn(importSeedData);
+  const backupFn = useServerFn(getBackupData);
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({ queryKey: ["adminOverview"], queryFn: () => fn() });
   const seedMut = useMutation({
     mutationFn: () => seedFn({}),
     onSuccess: () => qc.invalidateQueries(),
+  });
+  const exportMut = useMutation({
+    mutationFn: async () => {
+      const payload = await backupFn();
+      const XLSX = await import("xlsx");
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(payload.summary), "Summary");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(payload.members), "Members");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(payload.contributions), "Contributions");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(payload.loans), "Loans");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(payload.payments), "Loan Payments");
+      const stamp = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `sinking-fund-backup-${stamp}.xlsx`);
+    },
+    onSuccess: () => toast.success("Excel backup downloaded"),
+    onError: (e: any) => toast.error(e?.message ?? "Export failed"),
   });
 
   if (isLoading) return <div className="text-sm text-muted-foreground">Loading…</div>;
@@ -48,9 +66,12 @@ function AdminOverview() {
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Admin</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Fund Overview</h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
             <Link to="/lender/members"><Users className="mr-1 h-4 w-4" /> Manage Members</Link>
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => exportMut.mutate()} disabled={exportMut.isPending}>
+            <FileSpreadsheet className="mr-1 h-4 w-4" /> {exportMut.isPending ? "Exporting…" : "Export Excel Backup"}
           </Button>
           {empty && (
             <Button size="sm" onClick={() => seedMut.mutate()} disabled={seedMut.isPending}>

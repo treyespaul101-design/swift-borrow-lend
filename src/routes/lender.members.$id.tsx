@@ -3,12 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getAdminMember, updateMember, resetMemberPin, deleteMember } from "@/lib/members.functions";
 import { addContribution, updateContribution, deleteContribution } from "@/lib/contributions.functions";
-import { addLoan, updateLoan, deleteLoan, addLoanPayment, deleteLoanPayment } from "@/lib/loans.functions";
+import { addLoan, updateLoan, deleteLoan, addLoanPayment, updateLoanPayment, deleteLoanPayment } from "@/lib/loans.functions";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { peso, formatDate } from "@/lib/format";
-import { ArrowLeft, KeyRound, Trash2, Plus, Save } from "lucide-react";
+import { ArrowLeft, KeyRound, Trash2, Plus, Save, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -33,7 +34,31 @@ function MemberProfile() {
   if (!data) return <div className="text-sm text-destructive">Not found</div>;
 
   const m: any = data.member;
-  const refresh = () => qc.invalidateQueries({ queryKey: ["adminMember", id] });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["adminMember", id] });
+    qc.invalidateQueries({ queryKey: ["adminOverview"] });
+    qc.invalidateQueries({ queryKey: ["members"] });
+  };
+
+  // ----- derived totals -----
+  const contribs = data.contributions as any[];
+  const loans = data.loans as any[];
+  const totalPaid = contribs.reduce((s, c) => s + Number(c.amount), 0);
+  const expected = Number(m.starting_balance || 0);
+  const balance = totalPaid - expected;
+  const advance = balance > 0 ? balance : 0;
+  const pending = balance < 0 ? -balance : 0;
+  const principal = loans.reduce((s, l) => s + Number(l.principal), 0);
+  const principalPaid = loans.reduce((s, l) => s + (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0), 0);
+  const loanBalance = Math.max(0, principal - principalPaid);
+  const interestPaid = loans.reduce((s, l) => s + (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0), 0);
+  const interestDue = loans
+    .filter((l) => l.status === "active")
+    .reduce((s, l) => {
+      const paid = (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
+      const rem = Math.max(0, Number(l.principal) - paid);
+      return s + rem * Number(l.monthly_interest_rate || 0.05);
+    }, 0);
 
   return (
     <div className="space-y-6">
@@ -44,8 +69,32 @@ function MemberProfile() {
       </div>
 
       <MemberInfoSection member={m} onChange={refresh} />
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <SummaryCard label="Total Paid" value={peso(totalPaid)} tone="positive" />
+        <SummaryCard label="Advance Balance" value={peso(advance)} tone="positive" />
+        <SummaryCard label="Pending Balance" value={peso(pending)} tone={pending > 0 ? "negative" : undefined} />
+        <SummaryCard label="Loan Balance" value={peso(loanBalance)} tone={loanBalance > 0 ? "negative" : undefined} />
+        <SummaryCard label="Interest Paid" value={peso(interestPaid)} tone="positive" />
+        <SummaryCard label="Interest Due (mo.)" value={peso(interestDue)} />
+        <SummaryCard label="Active Loans" value={String(loans.filter((l) => l.status === "active").length)} />
+        <SummaryCard label="Contributions" value={String(contribs.length)} />
+      </section>
+
       <ContributionsSection memberId={id} rows={data.contributions} onChange={refresh} />
       <LoansSection memberId={id} loans={data.loans} onChange={refresh} />
+    </div>
+  );
+}
+
+function SummaryCard({ label, value, tone }: { label: string; value: string; tone?: "positive" | "negative" }) {
+  return (
+    <div className="rounded-lg border border-border bg-card p-3 shadow-sm">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className={cn("mt-1 text-lg font-semibold tabular-nums",
+        tone === "positive" && "text-success",
+        tone === "negative" && "text-destructive",
+      )}>{value}</div>
     </div>
   );
 }
@@ -79,17 +128,31 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
           notes: form.notes || null,
         },
       }),
-    onSuccess: onChange,
+    onSuccess: () => { toast.success("Member profile updated"); onChange(); },
+    onError: (e: any) => toast.error(e?.message ?? "Update failed"),
   });
 
-  const reset = useMutation({ mutationFn: () => resetFn({ data: { id: member.id } }), onSuccess: onChange });
+  const reset = useMutation({
+    mutationFn: () => resetFn({ data: { id: member.id } }),
+    onSuccess: () => { toast.success("PIN reset to 0000"); onChange(); },
+  });
   const del = useMutation({
     mutationFn: () => delFn({ data: { id: member.id } }),
     onSuccess: () => {
+      toast.success("Member deleted");
       qc.invalidateQueries({ queryKey: ["members"] });
       window.history.back();
     },
   });
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(member.member_code);
+      toast.success("Member code copied");
+    } catch {
+      toast.error("Copy failed");
+    }
+  }
 
   return (
     <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
@@ -98,6 +161,9 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
           <h1 className="text-xl font-semibold">{member.name}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span className="rounded bg-secondary px-2 py-0.5 font-mono text-foreground">{member.member_code}</span>
+            <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={copyCode}>
+              <Copy className="mr-1 h-3 w-3" /> Copy Code
+            </Button>
             <span className="capitalize">· {member.status}</span>
             <span>· Last login {member.last_login ? formatDate(member.last_login) : "—"}</span>
             <span>· PIN {member.pin_is_temporary ? "is temporary (0000)" : "is set by member"}</span>
@@ -152,7 +218,8 @@ function ContributionsSection({ memberId, rows, onChange }: { memberId: string; 
 
   const add = useMutation({
     mutationFn: () => addFn({ data: { member_id: memberId, date, amount: Number(amount), notes: notes || null } }),
-    onSuccess: () => { setAmount(0); setNotes(""); onChange(); },
+    onSuccess: () => { setAmount(0); setNotes(""); onChange(); toast.success("Contribution added"); },
+    onError: (e: any) => toast.error(e?.message ?? "Add failed"),
   });
 
   const total = rows.reduce((s, r) => s + Number(r.amount), 0);
@@ -201,9 +268,13 @@ function EditableContribRow({ row, updFn, delFn, onChange }: any) {
   const [v, setV] = useState({ date: row.date, amount: Number(row.amount), notes: row.notes ?? "" });
   const upd = useMutation({
     mutationFn: () => updFn({ data: { id: row.id, ...v, notes: v.notes || null, amount: Number(v.amount) } }),
-    onSuccess: () => { setEdit(false); onChange(); },
+    onSuccess: () => { setEdit(false); onChange(); toast.success("Contribution updated"); },
+    onError: (e: any) => toast.error(e?.message ?? "Update failed"),
   });
-  const del = useMutation({ mutationFn: () => delFn({ data: { id: row.id } }), onSuccess: onChange });
+  const del = useMutation({
+    mutationFn: () => delFn({ data: { id: row.id } }),
+    onSuccess: () => { onChange(); toast.success("Contribution deleted"); },
+  });
 
   if (edit) {
     return (
@@ -249,7 +320,13 @@ function LoansSection({ memberId, loans, onChange }: { memberId: string; loans: 
           status: "active",
         },
       }),
-    onSuccess: () => { setOpen(false); setForm({ principal: 0, loan_date: new Date().toISOString().slice(0, 10), due_date: "" }); onChange(); },
+    onSuccess: () => {
+      setOpen(false);
+      setForm({ principal: 0, loan_date: new Date().toISOString().slice(0, 10), due_date: "" });
+      onChange();
+      toast.success("Loan added");
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Add failed"),
   });
 
   return (
@@ -283,6 +360,7 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
   const updFn = useServerFn(updateLoan);
   const delFn = useServerFn(deleteLoan);
   const addPay = useServerFn(addLoanPayment);
+  const updPay = useServerFn(updateLoanPayment);
   const delPay = useServerFn(deleteLoanPayment);
 
   const payments = loan.loan_payments ?? [];
@@ -290,6 +368,28 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
   const intPaid = payments.reduce((s: number, p: any) => s + Number(p.interest_paid || 0), 0);
   const remaining = Math.max(0, Number(loan.principal) - principalPaid);
   const interestDue = remaining * Number(loan.monthly_interest_rate || 0.05);
+
+  const [showDetails, setShowDetails] = useState(false);
+  const [details, setDetails] = useState({
+    principal: Number(loan.principal),
+    loan_date: loan.loan_date,
+    due_date: loan.due_date ?? "",
+    notes: loan.notes ?? "",
+  });
+  const saveDetails = useMutation({
+    mutationFn: () =>
+      updFn({
+        data: {
+          id: loan.id,
+          principal: Number(details.principal),
+          loan_date: details.loan_date,
+          due_date: details.due_date || null,
+          notes: details.notes || null,
+        },
+      }),
+    onSuccess: () => { setShowDetails(false); onChange(); toast.success("Loan updated"); },
+    onError: (e: any) => toast.error(e?.message ?? "Update failed"),
+  });
 
   const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), principal_paid: 0, interest_paid: 0, notes: "" });
   const addP = useMutation({
@@ -303,20 +403,28 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
           notes: pay.notes || null,
         },
       }),
-    onSuccess: () => { setPay({ ...pay, principal_paid: 0, interest_paid: 0, notes: "" }); onChange(); },
+    onSuccess: () => { setPay({ ...pay, principal_paid: 0, interest_paid: 0, notes: "" }); onChange(); toast.success("Payment recorded"); },
+    onError: (e: any) => toast.error(e?.message ?? "Payment failed"),
   });
   const status = useMutation({
     mutationFn: (s: string) => updFn({ data: { id: loan.id, status: s as any } }),
-    onSuccess: onChange,
+    onSuccess: () => { onChange(); toast.success("Loan status changed"); },
   });
-  const del = useMutation({ mutationFn: () => delFn({ data: { id: loan.id } }), onSuccess: onChange });
+  const del = useMutation({
+    mutationFn: () => delFn({ data: { id: loan.id } }),
+    onSuccess: () => { onChange(); toast.success("Loan deleted"); },
+  });
 
   return (
     <div className="rounded-lg border border-border bg-background p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="font-semibold">Loan · {peso(Number(loan.principal))}</div>
-          <div className="text-xs text-muted-foreground">Released {formatDate(loan.loan_date)} · 5% monthly on balance</div>
+          <div className="text-xs text-muted-foreground">
+            Released {formatDate(loan.loan_date)} · 5% monthly on balance
+            {loan.due_date && <> · Due {formatDate(loan.due_date)}</>}
+          </div>
+          {loan.notes && <div className="mt-1 text-xs text-muted-foreground italic">{loan.notes}</div>}
         </div>
         <div className="flex items-center gap-2">
           <select
@@ -329,11 +437,36 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
             <option value="overdue">Overdue</option>
             <option value="restructured">Restructured</option>
           </select>
+          <Button size="sm" variant="ghost" onClick={() => setShowDetails((v) => !v)}>
+            {showDetails ? "Close" : "Edit"}
+          </Button>
           <ConfirmDelete title="Delete this loan?" description="All linked payments will also be deleted." onConfirm={() => del.mutate()}>
             <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
           </ConfirmDelete>
         </div>
       </div>
+
+      {showDetails && (
+        <div className="mt-3 grid gap-2 rounded-md border border-border bg-card p-3 sm:grid-cols-4">
+          <Field label="Principal">
+            <Input type="number" step="0.01" value={details.principal} onChange={(e) => setDetails({ ...details, principal: Number(e.target.value) })} />
+          </Field>
+          <Field label="Loan date">
+            <Input type="date" value={details.loan_date} onChange={(e) => setDetails({ ...details, loan_date: e.target.value })} />
+          </Field>
+          <Field label="Due date">
+            <Input type="date" value={details.due_date} onChange={(e) => setDetails({ ...details, due_date: e.target.value })} />
+          </Field>
+          <Field label="Notes">
+            <Input value={details.notes} onChange={(e) => setDetails({ ...details, notes: e.target.value })} />
+          </Field>
+          <div className="sm:col-span-4">
+            <Button size="sm" onClick={() => saveDetails.mutate()} disabled={saveDetails.isPending}>
+              <Save className="mr-1 h-4 w-4" /> Save loan
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
         <Stat label="Remaining" value={peso(remaining)} tone={remaining > 0 ? "negative" : undefined} />
@@ -353,7 +486,7 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
 
       {payments.length > 0 && (
         <div className="mt-3 overflow-x-auto rounded border border-border">
-          <table className="w-full min-w-[480px] text-sm">
+          <table className="w-full min-w-[560px] text-sm">
             <thead className="bg-secondary/50">
               <tr>{["Date", "Principal", "Interest", "Notes", ""].map((h) => (
                 <th key={h} className="border-b border-border px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{h}</th>
@@ -361,25 +494,73 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
             </thead>
             <tbody>
               {payments
+                .slice()
                 .sort((a: any, b: any) => String(b.date).localeCompare(String(a.date)))
                 .map((p: any) => (
-                  <tr key={p.id} className="border-b border-border last:border-0">
-                    <td className="px-3 py-2">{formatDate(p.date)}</td>
-                    <td className="px-3 py-2 tabular-nums">{peso(Number(p.principal_paid))}</td>
-                    <td className="px-3 py-2 tabular-nums">{peso(Number(p.interest_paid))}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{p.notes ?? "—"}</td>
-                    <td className="px-3 py-2 text-right">
-                      <ConfirmDelete title="Delete this payment?" description="This cannot be undone." onConfirm={() => delPay({ data: { id: p.id } }).then(onChange)}>
-                        <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                      </ConfirmDelete>
-                    </td>
-                  </tr>
+                  <EditablePaymentRow key={p.id} row={p} updFn={updPay} delFn={delPay} onChange={onChange} />
                 ))}
             </tbody>
           </table>
         </div>
       )}
     </div>
+  );
+}
+
+function EditablePaymentRow({ row, updFn, delFn, onChange }: any) {
+  const [edit, setEdit] = useState(false);
+  const [v, setV] = useState({
+    date: row.date,
+    principal_paid: Number(row.principal_paid),
+    interest_paid: Number(row.interest_paid),
+    notes: row.notes ?? "",
+  });
+  const upd = useMutation({
+    mutationFn: () =>
+      updFn({
+        data: {
+          id: row.id,
+          date: v.date,
+          principal_paid: Number(v.principal_paid),
+          interest_paid: Number(v.interest_paid),
+          notes: v.notes || null,
+        },
+      }),
+    onSuccess: () => { setEdit(false); onChange(); toast.success("Payment updated"); },
+    onError: (e: any) => toast.error(e?.message ?? "Update failed"),
+  });
+  const del = useMutation({
+    mutationFn: () => delFn({ data: { id: row.id } }),
+    onSuccess: () => { onChange(); toast.success("Payment deleted"); },
+  });
+
+  if (edit) {
+    return (
+      <tr className="border-b border-border">
+        <td className="px-3 py-2"><Input type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} /></td>
+        <td className="px-3 py-2"><Input type="number" step="0.01" value={v.principal_paid} onChange={(e) => setV({ ...v, principal_paid: Number(e.target.value) })} /></td>
+        <td className="px-3 py-2"><Input type="number" step="0.01" value={v.interest_paid} onChange={(e) => setV({ ...v, interest_paid: Number(e.target.value) })} /></td>
+        <td className="px-3 py-2"><Input value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></td>
+        <td className="px-3 py-2 text-right">
+          <Button size="sm" onClick={() => upd.mutate()} disabled={upd.isPending}>Save</Button>{" "}
+          <Button size="sm" variant="ghost" onClick={() => setEdit(false)}>Cancel</Button>
+        </td>
+      </tr>
+    );
+  }
+  return (
+    <tr className="border-b border-border last:border-0">
+      <td className="px-3 py-2">{formatDate(row.date)}</td>
+      <td className="px-3 py-2 tabular-nums">{peso(Number(row.principal_paid))}</td>
+      <td className="px-3 py-2 tabular-nums">{peso(Number(row.interest_paid))}</td>
+      <td className="px-3 py-2 text-muted-foreground">{row.notes ?? "—"}</td>
+      <td className="px-3 py-2 text-right">
+        <Button size="sm" variant="ghost" onClick={() => setEdit(true)}>Edit</Button>
+        <ConfirmDelete title="Delete this payment?" description="This cannot be undone." onConfirm={() => del.mutate()}>
+          <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+        </ConfirmDelete>
+      </td>
+    </tr>
   );
 }
 
