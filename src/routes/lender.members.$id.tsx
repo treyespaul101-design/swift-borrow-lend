@@ -128,17 +128,31 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
           notes: form.notes || null,
         },
       }),
-    onSuccess: onChange,
+    onSuccess: () => { toast.success("Member profile updated"); onChange(); },
+    onError: (e: any) => toast.error(e?.message ?? "Update failed"),
   });
 
-  const reset = useMutation({ mutationFn: () => resetFn({ data: { id: member.id } }), onSuccess: onChange });
+  const reset = useMutation({
+    mutationFn: () => resetFn({ data: { id: member.id } }),
+    onSuccess: () => { toast.success("PIN reset to 0000"); onChange(); },
+  });
   const del = useMutation({
     mutationFn: () => delFn({ data: { id: member.id } }),
     onSuccess: () => {
+      toast.success("Member deleted");
       qc.invalidateQueries({ queryKey: ["members"] });
       window.history.back();
     },
   });
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(member.member_code);
+      toast.success("Member code copied");
+    } catch {
+      toast.error("Copy failed");
+    }
+  }
 
   return (
     <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
@@ -147,6 +161,9 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
           <h1 className="text-xl font-semibold">{member.name}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span className="rounded bg-secondary px-2 py-0.5 font-mono text-foreground">{member.member_code}</span>
+            <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={copyCode}>
+              <Copy className="mr-1 h-3 w-3" /> Copy Code
+            </Button>
             <span className="capitalize">· {member.status}</span>
             <span>· Last login {member.last_login ? formatDate(member.last_login) : "—"}</span>
             <span>· PIN {member.pin_is_temporary ? "is temporary (0000)" : "is set by member"}</span>
