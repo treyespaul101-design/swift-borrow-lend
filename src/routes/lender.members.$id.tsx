@@ -3,12 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getAdminMember, updateMember, resetMemberPin, deleteMember } from "@/lib/members.functions";
 import { addContribution, updateContribution, deleteContribution } from "@/lib/contributions.functions";
-import { addLoan, updateLoan, deleteLoan, addLoanPayment, deleteLoanPayment } from "@/lib/loans.functions";
+import { addLoan, updateLoan, deleteLoan, addLoanPayment, updateLoanPayment, deleteLoanPayment } from "@/lib/loans.functions";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { peso, formatDate } from "@/lib/format";
-import { ArrowLeft, KeyRound, Trash2, Plus, Save } from "lucide-react";
+import { ArrowLeft, KeyRound, Trash2, Plus, Save, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -33,7 +34,31 @@ function MemberProfile() {
   if (!data) return <div className="text-sm text-destructive">Not found</div>;
 
   const m: any = data.member;
-  const refresh = () => qc.invalidateQueries({ queryKey: ["adminMember", id] });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["adminMember", id] });
+    qc.invalidateQueries({ queryKey: ["adminOverview"] });
+    qc.invalidateQueries({ queryKey: ["members"] });
+  };
+
+  // ----- derived totals -----
+  const contribs = data.contributions as any[];
+  const loans = data.loans as any[];
+  const totalPaid = contribs.reduce((s, c) => s + Number(c.amount), 0);
+  const expected = Number(m.starting_balance || 0);
+  const balance = totalPaid - expected;
+  const advance = balance > 0 ? balance : 0;
+  const pending = balance < 0 ? -balance : 0;
+  const principal = loans.reduce((s, l) => s + Number(l.principal), 0);
+  const principalPaid = loans.reduce((s, l) => s + (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0), 0);
+  const loanBalance = Math.max(0, principal - principalPaid);
+  const interestPaid = loans.reduce((s, l) => s + (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0), 0);
+  const interestDue = loans
+    .filter((l) => l.status === "active")
+    .reduce((s, l) => {
+      const paid = (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
+      const rem = Math.max(0, Number(l.principal) - paid);
+      return s + rem * Number(l.monthly_interest_rate || 0.05);
+    }, 0);
 
   return (
     <div className="space-y-6">
@@ -44,8 +69,32 @@ function MemberProfile() {
       </div>
 
       <MemberInfoSection member={m} onChange={refresh} />
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <SummaryCard label="Total Paid" value={peso(totalPaid)} tone="positive" />
+        <SummaryCard label="Advance Balance" value={peso(advance)} tone="positive" />
+        <SummaryCard label="Pending Balance" value={peso(pending)} tone={pending > 0 ? "negative" : undefined} />
+        <SummaryCard label="Loan Balance" value={peso(loanBalance)} tone={loanBalance > 0 ? "negative" : undefined} />
+        <SummaryCard label="Interest Paid" value={peso(interestPaid)} tone="positive" />
+        <SummaryCard label="Interest Due (mo.)" value={peso(interestDue)} />
+        <SummaryCard label="Active Loans" value={String(loans.filter((l) => l.status === "active").length)} />
+        <SummaryCard label="Contributions" value={String(contribs.length)} />
+      </section>
+
       <ContributionsSection memberId={id} rows={data.contributions} onChange={refresh} />
       <LoansSection memberId={id} loans={data.loans} onChange={refresh} />
+    </div>
+  );
+}
+
+function SummaryCard({ label, value, tone }: { label: string; value: string; tone?: "positive" | "negative" }) {
+  return (
+    <div className="rounded-lg border border-border bg-card p-3 shadow-sm">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className={cn("mt-1 text-lg font-semibold tabular-nums",
+        tone === "positive" && "text-success",
+        tone === "negative" && "text-destructive",
+      )}>{value}</div>
     </div>
   );
 }
