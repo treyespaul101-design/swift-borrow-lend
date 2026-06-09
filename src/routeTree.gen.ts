@@ -15,6 +15,7 @@ import { Route as BorrowerRouteImport } from './routes/borrower'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LenderIndexRouteImport } from './routes/lender.index'
+import { Route as LenderMembersRouteImport } from './routes/lender.members'
 import { Route as LenderMembersIndexRouteImport } from './routes/lender.members.index'
 import { Route as LenderMembersIdRouteImport } from './routes/lender.members.$id'
 
@@ -48,15 +49,20 @@ const LenderIndexRoute = LenderIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LenderRoute,
 } as any)
-const LenderMembersIndexRoute = LenderMembersIndexRouteImport.update({
-  id: '/members/',
-  path: '/members/',
+const LenderMembersRoute = LenderMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
   getParentRoute: () => LenderRoute,
 } as any)
+const LenderMembersIndexRoute = LenderMembersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LenderMembersRoute,
+} as any)
 const LenderMembersIdRoute = LenderMembersIdRouteImport.update({
-  id: '/members/$id',
-  path: '/members/$id',
-  getParentRoute: () => LenderRoute,
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => LenderMembersRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/borrower': typeof BorrowerRoute
   '/lender': typeof LenderRouteWithChildren
   '/set-pin': typeof SetPinRoute
+  '/lender/members': typeof LenderMembersRouteWithChildren
   '/lender/': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
   '/lender/members/': typeof LenderMembersIndexRoute
@@ -85,6 +92,7 @@ export interface FileRoutesById {
   '/borrower': typeof BorrowerRoute
   '/lender': typeof LenderRouteWithChildren
   '/set-pin': typeof SetPinRoute
+  '/lender/members': typeof LenderMembersRouteWithChildren
   '/lender/': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
   '/lender/members/': typeof LenderMembersIndexRoute
@@ -97,6 +105,7 @@ export interface FileRouteTypes {
     | '/borrower'
     | '/lender'
     | '/set-pin'
+    | '/lender/members'
     | '/lender/'
     | '/lender/members/$id'
     | '/lender/members/'
@@ -116,6 +125,7 @@ export interface FileRouteTypes {
     | '/borrower'
     | '/lender'
     | '/set-pin'
+    | '/lender/members'
     | '/lender/'
     | '/lender/members/$id'
     | '/lender/members/'
@@ -173,33 +183,52 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LenderIndexRouteImport
       parentRoute: typeof LenderRoute
     }
+    '/lender/members': {
+      id: '/lender/members'
+      path: '/members'
+      fullPath: '/lender/members'
+      preLoaderRoute: typeof LenderMembersRouteImport
+      parentRoute: typeof LenderRoute
+    }
     '/lender/members/': {
       id: '/lender/members/'
-      path: '/members'
+      path: '/'
       fullPath: '/lender/members/'
       preLoaderRoute: typeof LenderMembersIndexRouteImport
-      parentRoute: typeof LenderRoute
+      parentRoute: typeof LenderMembersRoute
     }
     '/lender/members/$id': {
       id: '/lender/members/$id'
-      path: '/members/$id'
+      path: '/$id'
       fullPath: '/lender/members/$id'
       preLoaderRoute: typeof LenderMembersIdRouteImport
-      parentRoute: typeof LenderRoute
+      parentRoute: typeof LenderMembersRoute
     }
   }
 }
 
-interface LenderRouteChildren {
-  LenderIndexRoute: typeof LenderIndexRoute
+interface LenderMembersRouteChildren {
   LenderMembersIdRoute: typeof LenderMembersIdRoute
   LenderMembersIndexRoute: typeof LenderMembersIndexRoute
 }
 
-const LenderRouteChildren: LenderRouteChildren = {
-  LenderIndexRoute: LenderIndexRoute,
+const LenderMembersRouteChildren: LenderMembersRouteChildren = {
   LenderMembersIdRoute: LenderMembersIdRoute,
   LenderMembersIndexRoute: LenderMembersIndexRoute,
+}
+
+const LenderMembersRouteWithChildren = LenderMembersRoute._addFileChildren(
+  LenderMembersRouteChildren,
+)
+
+interface LenderRouteChildren {
+  LenderMembersRoute: typeof LenderMembersRouteWithChildren
+  LenderIndexRoute: typeof LenderIndexRoute
+}
+
+const LenderRouteChildren: LenderRouteChildren = {
+  LenderMembersRoute: LenderMembersRouteWithChildren,
+  LenderIndexRoute: LenderIndexRoute,
 }
 
 const LenderRouteWithChildren =
