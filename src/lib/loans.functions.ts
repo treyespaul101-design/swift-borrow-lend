@@ -113,6 +113,33 @@ export const addLoanPayment = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const updateLoanPayment = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        date: z.string().min(8).max(20).optional(),
+        principal_paid: z.number().min(0).optional(),
+        interest_paid: z.number().min(0).optional(),
+        notes: z.string().max(500).optional().nullable(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    const admin = await requireAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { id, ...patch } = data;
+    const { data: row, error } = await supabaseAdmin
+      .from("loan_payments")
+      .update(patch)
+      .eq("id", id)
+      .select("loan_id, loans!inner(member_id)")
+      .single();
+    if (error) throw new Error(error.message);
+    await log(admin, "Edited loan payment", (row as any)?.loans?.member_id ?? null);
+    return { ok: true };
+  });
+
 export const deleteLoanPayment = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {

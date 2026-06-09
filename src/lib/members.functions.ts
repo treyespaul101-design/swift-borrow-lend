@@ -240,3 +240,70 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
     members,
   };
 });
+
+// ---------- Full export for Excel backup ----------
+export const getBackupData = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [m, c, l, p] = await Promise.all([
+    supabaseAdmin.from("members").select("id, member_code, name, contact, regular_amount, starting_balance, status, notes, created_at").order("name"),
+    supabaseAdmin.from("contributions").select("id, member_id, date, amount, notes, created_at").order("date"),
+    supabaseAdmin.from("loans").select("id, member_id, principal, loan_date, due_date, monthly_interest_rate, status, notes, created_at").order("loan_date"),
+    supabaseAdmin.from("loan_payments").select("id, loan_id, date, principal_paid, interest_paid, notes, created_at").order("date"),
+  ]);
+  const members = m.data ?? [];
+  const contributions = c.data ?? [];
+  const loans = l.data ?? [];
+  const payments = p.data ?? [];
+
+  const memberById = new Map(members.map((x: any) => [x.id, x]));
+  const loanById = new Map(loans.map((x: any) => [x.id, x]));
+
+  const summary = members.map((mm: any) => {
+    const myC = contributions.filter((x: any) => x.member_id === mm.id);
+    const myL = loans.filter((x: any) => x.member_id === mm.id);
+    const myP = payments.filter((x: any) => loanById.get(x.loan_id)?.member_id === mm.id);
+    const totalPaid = myC.reduce((s: number, x: any) => s + Number(x.amount), 0);
+    const principal = myL.reduce((s: number, x: any) => s + Number(x.principal), 0);
+    const principalPaid = myP.reduce((s: number, x: any) => s + Number(x.principal_paid || 0), 0);
+    const interestPaid = myP.reduce((s: number, x: any) => s + Number(x.interest_paid || 0), 0);
+    return {
+      Member: mm.name,
+      Code: mm.member_code,
+      Status: mm.status,
+      Contact: mm.contact ?? "",
+      "Regular Amount": Number(mm.regular_amount),
+      "Total Paid": totalPaid,
+      "Loan Principal": principal,
+      "Loan Balance": Math.max(0, principal - principalPaid),
+      "Interest Paid": interestPaid,
+    };
+  });
+
+  return {
+    members: members.map((x: any) => ({
+      Code: x.member_code, Name: x.name, Contact: x.contact ?? "",
+      "Regular Amount": Number(x.regular_amount), "Starting Balance": Number(x.starting_balance),
+      Status: x.status, Notes: x.notes ?? "",
+    })),
+    contributions: contributions.map((x: any) => ({
+      Member: memberById.get(x.member_id)?.name ?? "", Code: memberById.get(x.member_id)?.member_code ?? "",
+      Date: x.date, Amount: Number(x.amount), Notes: x.notes ?? "",
+    })),
+    loans: loans.map((x: any) => ({
+      Member: memberById.get(x.member_id)?.name ?? "", Code: memberById.get(x.member_id)?.member_code ?? "",
+      Principal: Number(x.principal), "Loan Date": x.loan_date, "Due Date": x.due_date ?? "",
+      "Interest Rate": Number(x.monthly_interest_rate), Status: x.status, Notes: x.notes ?? "",
+    })),
+    payments: payments.map((x: any) => {
+      const ln = loanById.get(x.loan_id) as any;
+      const mb = ln ? memberById.get(ln.member_id) : null;
+      return {
+        Member: (mb as any)?.name ?? "", Code: (mb as any)?.member_code ?? "",
+        Date: x.date, "Principal Paid": Number(x.principal_paid), "Interest Paid": Number(x.interest_paid),
+        Notes: x.notes ?? "",
+      };
+    }),
+    summary,
+  };
+});
