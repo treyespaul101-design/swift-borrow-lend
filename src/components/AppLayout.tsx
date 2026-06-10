@@ -1,5 +1,5 @@
 import { Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
-import { Landmark, Users, LogOut, Menu, X, LayoutDashboard } from "lucide-react";
+import { Landmark, Users, LogOut, Menu, X, LayoutDashboard, UserPlus2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
