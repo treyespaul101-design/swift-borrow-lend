@@ -70,6 +70,7 @@ export function AppLayout() {
     ? [
         { to: "/lender", label: "Overview", icon: LayoutDashboard },
         { to: "/lender/members", label: "Members", icon: Users },
+        { to: "/lender/outsiders", label: "Outsider Borrowers", icon: UserPlus2 },
       ]
     : [{ to: "/borrower", label: "My Account", icon: Users }];
 
