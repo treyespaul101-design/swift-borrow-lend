@@ -19,6 +19,7 @@ import { Route as LenderOutsidersRouteImport } from './routes/lender.outsiders'
 import { Route as LenderMembersRouteImport } from './routes/lender.members'
 import { Route as LenderOutsidersIndexRouteImport } from './routes/lender.outsiders.index'
 import { Route as LenderMembersIndexRouteImport } from './routes/lender.members.index'
+import { Route as LenderOutsidersIdRouteImport } from './routes/lender.outsiders.$id'
 import { Route as LenderMembersIdRouteImport } from './routes/lender.members.$id'
 
 const SetPinRoute = SetPinRouteImport.update({
@@ -71,6 +72,11 @@ const LenderMembersIndexRoute = LenderMembersIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LenderMembersRoute,
 } as any)
+const LenderOutsidersIdRoute = LenderOutsidersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => LenderOutsidersRoute,
+} as any)
 const LenderMembersIdRoute = LenderMembersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/lender/outsiders': typeof LenderOutsidersRouteWithChildren
   '/lender/': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
+  '/lender/outsiders/$id': typeof LenderOutsidersIdRoute
   '/lender/members/': typeof LenderMembersIndexRoute
   '/lender/outsiders/': typeof LenderOutsidersIndexRoute
 }
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   '/set-pin': typeof SetPinRoute
   '/lender': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
+  '/lender/outsiders/$id': typeof LenderOutsidersIdRoute
   '/lender/members': typeof LenderMembersIndexRoute
   '/lender/outsiders': typeof LenderOutsidersIndexRoute
 }
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/lender/outsiders': typeof LenderOutsidersRouteWithChildren
   '/lender/': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
+  '/lender/outsiders/$id': typeof LenderOutsidersIdRoute
   '/lender/members/': typeof LenderMembersIndexRoute
   '/lender/outsiders/': typeof LenderOutsidersIndexRoute
 }
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/lender/outsiders'
     | '/lender/'
     | '/lender/members/$id'
+    | '/lender/outsiders/$id'
     | '/lender/members/'
     | '/lender/outsiders/'
   fileRoutesByTo: FileRoutesByTo
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
     | '/set-pin'
     | '/lender'
     | '/lender/members/$id'
+    | '/lender/outsiders/$id'
     | '/lender/members'
     | '/lender/outsiders'
   id:
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/lender/outsiders'
     | '/lender/'
     | '/lender/members/$id'
+    | '/lender/outsiders/$id'
     | '/lender/members/'
     | '/lender/outsiders/'
   fileRoutesById: FileRoutesById
@@ -233,6 +245,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LenderMembersIndexRouteImport
       parentRoute: typeof LenderMembersRoute
     }
+    '/lender/outsiders/$id': {
+      id: '/lender/outsiders/$id'
+      path: '/$id'
+      fullPath: '/lender/outsiders/$id'
+      preLoaderRoute: typeof LenderOutsidersIdRouteImport
+      parentRoute: typeof LenderOutsidersRoute
+    }
     '/lender/members/$id': {
       id: '/lender/members/$id'
       path: '/$id'
@@ -258,10 +277,12 @@ const LenderMembersRouteWithChildren = LenderMembersRoute._addFileChildren(
 )
 
 interface LenderOutsidersRouteChildren {
+  LenderOutsidersIdRoute: typeof LenderOutsidersIdRoute
   LenderOutsidersIndexRoute: typeof LenderOutsidersIndexRoute
 }
 
 const LenderOutsidersRouteChildren: LenderOutsidersRouteChildren = {
+  LenderOutsidersIdRoute: LenderOutsidersIdRoute,
   LenderOutsidersIndexRoute: LenderOutsidersIndexRoute,
 }
 
