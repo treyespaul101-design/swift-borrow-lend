@@ -5,7 +5,7 @@ import { getAdminOverview, getBackupData } from "@/lib/members.functions";
 import { importSeedData } from "@/lib/seed.functions";
 import { StatCard } from "@/components/StatCard";
 import { peso, formatDate } from "@/lib/format";
-import { Wallet, HandCoins, TrendingUp, AlertCircle, Users, Database, FileSpreadsheet } from "lucide-react";
+import { Wallet, HandCoins, TrendingUp, AlertCircle, Users, Database, FileSpreadsheet, UserPlus2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
 import { toast } from "sonner";
@@ -30,7 +30,7 @@ function AdminOverview() {
   });
   const exportMut = useMutation({
     mutationFn: async () => {
-      const payload = await backupFn();
+      const payload: any = await backupFn();
       const XLSX = await import("xlsx");
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(payload.summary), "Summary");
@@ -38,6 +38,9 @@ function AdminOverview() {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(payload.contributions), "Contributions");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(payload.loans), "Loans");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(payload.payments), "Loan Payments");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(payload.outsiders ?? []), "Outsiders");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(payload.outsiderLoans ?? []), "Outsider Loans");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(payload.outsiderPayments ?? []), "Outsider Payments");
       const stamp = new Date().toISOString().slice(0, 10);
       XLSX.writeFile(wb, `sinking-fund-backup-${stamp}.xlsx`);
     },
@@ -49,12 +52,14 @@ function AdminOverview() {
   if (error || !data) return <div className="text-sm text-destructive">{(error as Error)?.message || "Failed"}</div>;
 
   const t = data.totals;
+  const ot = (data as any).outsiderTotals ?? { borrowers: 0, balance: 0, interestDue: 0, interestCollected: 0 };
+  const reminders = (data as any).interestReminders ?? [];
   const memberById = new Map<string, any>((data.members as any[]).map((m) => [m.id, m]));
   const pieData = [
     { name: "Available Fund", value: Math.max(0, t.availableFund) },
-    { name: "Active Loan Balance", value: Math.max(0, t.outstanding) },
-    { name: "Pending Contributions", value: Math.max(0, t.totalPending) },
-    { name: "Interest Collected", value: Math.max(0, t.interestPaid) },
+    { name: "Member Loan Balance", value: Math.max(0, t.outstanding) },
+    { name: "Outsider Loan Balance", value: Math.max(0, ot.balance) },
+    { name: "Interest Collected", value: Math.max(0, t.interestPaid + ot.interestCollected) },
   ];
 
   const empty = (data.members as any[]).length === 0;
@@ -69,6 +74,9 @@ function AdminOverview() {
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
             <Link to="/lender/members"><Users className="mr-1 h-4 w-4" /> Manage Members</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/lender/outsiders"><UserPlus2 className="mr-1 h-4 w-4" /> Outsider Borrowers</Link>
           </Button>
           <Button variant="outline" size="sm" onClick={() => exportMut.mutate()} disabled={exportMut.isPending}>
             <FileSpreadsheet className="mr-1 h-4 w-4" /> {exportMut.isPending ? "Exporting…" : "Export Excel Backup"}
@@ -92,6 +100,19 @@ function AdminOverview() {
         <StatCard label="Active Borrowers" value={t.borrowers} icon={Users} />
         <StatCard label="Active Loans" value={t.activeLoans} icon={HandCoins} />
         <StatCard label="Pending Contributions" value={peso(t.totalPending)} icon={AlertCircle} tone={t.totalPending > 0 ? "negative" : undefined} />
+      </div>
+
+      <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Outsider Loans</h2>
+          <Button asChild variant="ghost" size="sm"><Link to="/lender/outsiders">Manage →</Link></Button>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatCard label="Outsider Borrowers" value={ot.borrowers} icon={UserPlus2} />
+          <StatCard label="Outsider Loan Balance" value={peso(ot.balance)} icon={HandCoins} tone={ot.balance > 0 ? "negative" : undefined} />
+          <StatCard label="Outsider Interest Due" value={peso(ot.interestDue)} icon={AlertCircle} tone={ot.interestDue > 0 ? "negative" : undefined} />
+          <StatCard label="Outsider Interest Collected" value={peso(ot.interestCollected)} icon={TrendingUp} tone="positive" />
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -123,7 +144,7 @@ function AdminOverview() {
                 key={i}
                 left={memberById.get(p.loans?.member_id)?.name ?? "—"}
                 subleft={formatDate(p.date)}
-                right={`${peso(Number(p.principal_paid))} + ${peso(Number(p.interest_paid))}`}
+                right={`${peso(Number(p.principal_paid) + Number(p.interest_paid))} (int ${peso(Number(p.interest_paid))})`}
               />
             ))}
           </Panel>
@@ -134,10 +155,25 @@ function AdminOverview() {
                 <Row key={l.id} left={memberById.get(l.member_id)?.name ?? "—"} subleft={`Loan ${formatDate(l.loan_date)}`} right={peso(Number(l.principal))} tone="negative" />
               ))}
             </Panel>
-            <Panel title="Upcoming Due Dates" empty="No upcoming dates.">
-              {data.upcomingDue.map((l: any) => (
-                <Row key={l.id} left={memberById.get(l.member_id)?.name ?? "—"} subleft={`Loan ${peso(Number(l.principal))}`} right={formatDate(l.due_date)} />
-              ))}
+            <Panel title="Monthly Interest Reminders" empty="No interest due.">
+              {reminders.map((r: any, i: number) => {
+                const today = new Date().toISOString().slice(0, 10);
+                const tone: "negative" | undefined = r.interestDue > 0 && r.nextInterestDate <= today ? "negative" : undefined;
+                const tag = r.interestDue > 0 && r.nextInterestDate <= today ? "Interest Due" : "Upcoming Interest";
+                return (
+                  <li key={i} className="flex flex-col gap-0.5 border-b border-border py-2 text-sm last:border-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 truncate font-medium">{r.name} <span className="ml-1 text-xs text-muted-foreground">({r.type === "Outsider Borrower" ? "Outsider" : "Member"})</span></div>
+                      <div className={cn("shrink-0 text-xs font-medium", tone === "negative" ? "text-destructive" : "text-muted-foreground")}>{tag}</div>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>Next: {formatDate(r.nextInterestDate)} · Bal {peso(r.balance)}</span>
+                      <span className={cn("font-medium", tone === "negative" && "text-destructive")}>Due {peso(r.interestDue)}</span>
+                    </div>
+                    {r.referredBy && <div className="text-xs text-muted-foreground">Referred by {r.referredBy}</div>}
+                  </li>
+                );
+              })}
             </Panel>
           </div>
         </div>

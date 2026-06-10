@@ -1,5 +1,5 @@
 import { Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
-import { Landmark, Users, LogOut, Menu, X, LayoutDashboard } from "lucide-react";
+import { Landmark, Users, LogOut, Menu, X, LayoutDashboard, UserPlus2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
@@ -70,6 +70,7 @@ export function AppLayout() {
     ? [
         { to: "/lender", label: "Overview", icon: LayoutDashboard },
         { to: "/lender/members", label: "Members", icon: Users },
+        { to: "/lender/outsiders", label: "Outsider Borrowers", icon: UserPlus2 },
       ]
     : [{ to: "/borrower", label: "My Account", icon: Users }];
 

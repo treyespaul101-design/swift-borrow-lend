@@ -150,6 +150,7 @@ export type Database = {
         Row: {
           created_at: string
           due_date: string | null
+          fund_cycle_end: string | null
           id: string
           loan_date: string
           member_id: string
@@ -162,6 +163,7 @@ export type Database = {
         Insert: {
           created_at?: string
           due_date?: string | null
+          fund_cycle_end?: string | null
           id?: string
           loan_date: string
           member_id: string
@@ -174,6 +176,7 @@ export type Database = {
         Update: {
           created_at?: string
           due_date?: string | null
+          fund_cycle_end?: string | null
           id?: string
           loan_date?: string
           member_id?: string
@@ -243,6 +246,144 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      outsider_borrowers: {
+        Row: {
+          address: string | null
+          contact: string | null
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          referred_by_member_id: string | null
+          referred_by_name: string | null
+          relationship: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          contact?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          referred_by_member_id?: string | null
+          referred_by_name?: string | null
+          relationship?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          contact?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          referred_by_member_id?: string | null
+          referred_by_name?: string | null
+          relationship?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outsider_borrowers_referred_by_member_id_fkey"
+            columns: ["referred_by_member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outsider_loan_payments: {
+        Row: {
+          created_at: string
+          date: string
+          id: string
+          interest_paid: number
+          notes: string | null
+          outsider_loan_id: string
+          principal_paid: number
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          id?: string
+          interest_paid?: number
+          notes?: string | null
+          outsider_loan_id: string
+          principal_paid?: number
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          id?: string
+          interest_paid?: number
+          notes?: string | null
+          outsider_loan_id?: string
+          principal_paid?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outsider_loan_payments_outsider_loan_id_fkey"
+            columns: ["outsider_loan_id"]
+            isOneToOne: false
+            referencedRelation: "outsider_loans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outsider_loans: {
+        Row: {
+          created_at: string
+          fund_cycle_end: string | null
+          id: string
+          loan_date: string
+          monthly_interest_rate: number
+          notes: string | null
+          outsider_id: string
+          principal: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          fund_cycle_end?: string | null
+          id?: string
+          loan_date: string
+          monthly_interest_rate?: number
+          notes?: string | null
+          outsider_id: string
+          principal: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          fund_cycle_end?: string | null
+          id?: string
+          loan_date?: string
+          monthly_interest_rate?: number
+          notes?: string | null
+          outsider_id?: string
+          principal?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outsider_loans_outsider_id_fkey"
+            columns: ["outsider_id"]
+            isOneToOne: false
+            referencedRelation: "outsider_borrowers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
