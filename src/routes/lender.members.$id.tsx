@@ -564,7 +564,7 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
               ))}</tr>
             </thead>
             <tbody>
-              {historyRows.slice().reverse().map(({ p, balAfter, intDueAfter }) => (
+              {historyRows.slice().reverse().map(({ p, balAfter, intDueAfter }: any) => (
                 <EditablePaymentRow key={p.id} row={p} balAfter={balAfter} intDueAfter={intDueAfter} updFn={updPay} delFn={delPay} onChange={onChange} />
               ))}
             </tbody>
