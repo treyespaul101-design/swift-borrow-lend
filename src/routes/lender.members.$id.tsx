@@ -304,10 +304,36 @@ function EditableContribRow({ row, updFn, delFn, onChange }: any) {
   );
 }
 
+function defaultFundCycleEnd(loanDate: string) {
+  const d = new Date(loanDate);
+  return `${d.getFullYear()}-12-31`;
+}
+function monthsElapsed(loanDate: string, today: Date) {
+  const a = new Date(loanDate);
+  let m = (today.getFullYear() - a.getFullYear()) * 12 + (today.getMonth() - a.getMonth());
+  if (today.getDate() < a.getDate()) m -= 1;
+  return Math.max(0, m);
+}
+function nextInterestDate(loanDate: string, today: Date) {
+  const a = new Date(loanDate);
+  const me = monthsElapsed(loanDate, today);
+  const next = new Date(a);
+  next.setMonth(a.getMonth() + me + 1);
+  return next.toISOString().slice(0, 10);
+}
+
 function LoansSection({ memberId, loans, onChange }: { memberId: string; loans: any[]; onChange: () => void }) {
   const addFn = useServerFn(addLoan);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ principal: 0, loan_date: new Date().toISOString().slice(0, 10), due_date: "" });
+  const today = new Date().toISOString().slice(0, 10);
+  const [form, setForm] = useState({
+    principal: 0,
+    loan_date: today,
+    fund_cycle_end: defaultFundCycleEnd(today),
+    monthly_interest_rate: 0.05,
+    status: "active" as "active" | "partially_paid" | "paid" | "overdue" | "restructured",
+    notes: "",
+  });
   const add = useMutation({
     mutationFn: () =>
       addFn({
@@ -315,14 +341,15 @@ function LoansSection({ memberId, loans, onChange }: { memberId: string; loans: 
           member_id: memberId,
           principal: Number(form.principal),
           loan_date: form.loan_date,
-          due_date: form.due_date || null,
-          monthly_interest_rate: 0.05,
-          status: "active",
+          fund_cycle_end: form.fund_cycle_end || null,
+          monthly_interest_rate: Number(form.monthly_interest_rate) || 0.05,
+          status: form.status,
+          notes: form.notes || null,
         },
       }),
     onSuccess: () => {
       setOpen(false);
-      setForm({ principal: 0, loan_date: new Date().toISOString().slice(0, 10), due_date: "" });
+      setForm({ principal: 0, loan_date: today, fund_cycle_end: defaultFundCycleEnd(today), monthly_interest_rate: 0.05, status: "active", notes: "" });
       onChange();
       toast.success("Loan added");
     },
@@ -339,11 +366,34 @@ function LoansSection({ memberId, loans, onChange }: { memberId: string; loans: 
       </div>
 
       {open && (
-        <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[150px_150px_150px_auto]">
-          <Input type="number" step="0.01" min={0.01} placeholder="Principal" value={form.principal || ""} onChange={(e) => setForm({ ...form, principal: Number(e.target.value) })} required />
-          <Input type="date" value={form.loan_date} onChange={(e) => setForm({ ...form, loan_date: e.target.value })} required />
-          <Input type="date" placeholder="Due date (opt)" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} />
-          <Button type="submit" disabled={add.isPending}>Save</Button>
+        <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-3">
+          <Field label="Loan amount">
+            <Input type="number" step="0.01" min={0.01} value={form.principal || ""} onChange={(e) => setForm({ ...form, principal: Number(e.target.value) })} required />
+          </Field>
+          <Field label="Loan date">
+            <Input type="date" value={form.loan_date} onChange={(e) => setForm({ ...form, loan_date: e.target.value, fund_cycle_end: defaultFundCycleEnd(e.target.value) })} required />
+          </Field>
+          <Field label="Fund cycle end">
+            <Input type="date" value={form.fund_cycle_end} onChange={(e) => setForm({ ...form, fund_cycle_end: e.target.value })} />
+          </Field>
+          <Field label="Interest rate (monthly)">
+            <Input type="number" step="0.001" value={form.monthly_interest_rate} onChange={(e) => setForm({ ...form, monthly_interest_rate: Number(e.target.value) })} />
+          </Field>
+          <Field label="Status">
+            <select className="h-9 w-full rounded-md border border-input bg-card px-2 text-sm" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as any })}>
+              <option value="active">Active</option>
+              <option value="partially_paid">Partially Paid</option>
+              <option value="paid">Paid</option>
+              <option value="overdue">Overdue at Year End</option>
+              <option value="restructured">Restructured</option>
+            </select>
+          </Field>
+          <Field label="Notes">
+            <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          </Field>
+          <div className="sm:col-span-3">
+            <Button type="submit" disabled={add.isPending}>Save loan</Button>
+          </div>
         </form>
       )}
       {add.error && <p className="mt-1 text-sm text-destructive">{(add.error as Error).message}</p>}
@@ -363,17 +413,23 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
   const updPay = useServerFn(updateLoanPayment);
   const delPay = useServerFn(deleteLoanPayment);
 
-  const payments = loan.loan_payments ?? [];
+  const payments = (loan.loan_payments ?? []).slice().sort((a: any, b: any) => String(a.date).localeCompare(String(b.date)));
   const principalPaid = payments.reduce((s: number, p: any) => s + Number(p.principal_paid || 0), 0);
   const intPaid = payments.reduce((s: number, p: any) => s + Number(p.interest_paid || 0), 0);
   const remaining = Math.max(0, Number(loan.principal) - principalPaid);
-  const interestDue = remaining * Number(loan.monthly_interest_rate || 0.05);
+  const today = new Date();
+  const rate = Number(loan.monthly_interest_rate || 0.05);
+  const me = monthsElapsed(loan.loan_date, today);
+  const interestDue = Math.max(0, me * remaining * rate - intPaid);
+  const interestThisMonth = remaining * rate;
+  const nextDate = nextInterestDate(loan.loan_date, today);
 
   const [showDetails, setShowDetails] = useState(false);
   const [details, setDetails] = useState({
     principal: Number(loan.principal),
     loan_date: loan.loan_date,
-    due_date: loan.due_date ?? "",
+    fund_cycle_end: loan.fund_cycle_end ?? defaultFundCycleEnd(loan.loan_date),
+    monthly_interest_rate: rate,
     notes: loan.notes ?? "",
   });
   const saveDetails = useMutation({
@@ -383,7 +439,8 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
           id: loan.id,
           principal: Number(details.principal),
           loan_date: details.loan_date,
-          due_date: details.due_date || null,
+          fund_cycle_end: details.fund_cycle_end || null,
+          monthly_interest_rate: Number(details.monthly_interest_rate),
           notes: details.notes || null,
         },
       }),
@@ -391,19 +448,15 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
     onError: (e: any) => toast.error(e?.message ?? "Update failed"),
   });
 
-  const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), principal_paid: 0, interest_paid: 0, notes: "" });
+  const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), amount: 0, notes: "" });
   const addP = useMutation({
     mutationFn: () =>
-      addPay({
-        data: {
-          loan_id: loan.id,
-          date: pay.date,
-          principal_paid: Number(pay.principal_paid) || 0,
-          interest_paid: Number(pay.interest_paid) || 0,
-          notes: pay.notes || null,
-        },
-      }),
-    onSuccess: () => { setPay({ ...pay, principal_paid: 0, interest_paid: 0, notes: "" }); onChange(); toast.success("Payment recorded"); },
+      addPay({ data: { loan_id: loan.id, date: pay.date, amount: Number(pay.amount), notes: pay.notes || null } }),
+    onSuccess: (res: any) => {
+      setPay({ ...pay, amount: 0, notes: "" });
+      onChange();
+      toast.success(`Payment recorded · Interest ${peso(res?.applied_to_interest ?? 0)} · Principal ${peso(res?.applied_to_principal ?? 0)}`);
+    },
     onError: (e: any) => toast.error(e?.message ?? "Payment failed"),
   });
   const status = useMutation({
@@ -415,31 +468,45 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
     onSuccess: () => { onChange(); toast.success("Loan deleted"); },
   });
 
+  // Running balances for the history table
+  let runP = 0, runI = 0;
+  const accruedAtPayment = (d: string) => Math.max(0, monthsElapsed(loan.loan_date, new Date(d)) * (Number(loan.principal) - runP) * rate);
+  const historyRows = payments.map((p: any) => {
+    const balBefore = Number(loan.principal) - runP;
+    const intDueBefore = Math.max(0, accruedAtPayment(p.date) - runI);
+    runP += Number(p.principal_paid || 0);
+    runI += Number(p.interest_paid || 0);
+    const balAfter = Number(loan.principal) - runP;
+    const intDueAfter = Math.max(0, intDueBefore - Number(p.interest_paid || 0));
+    return { p, balBefore, balAfter, intDueAfter };
+  });
+
   return (
     <div className="rounded-lg border border-border bg-background p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="font-semibold">Loan · {peso(Number(loan.principal))}</div>
           <div className="text-xs text-muted-foreground">
-            Released {formatDate(loan.loan_date)} · 5% monthly on balance
-            {loan.due_date && <> · Due {formatDate(loan.due_date)}</>}
+            Released {formatDate(loan.loan_date)} · Cycle ends {loan.fund_cycle_end ? formatDate(loan.fund_cycle_end) : "—"} · {(rate * 100).toFixed(1)}% monthly
           </div>
-          {loan.notes && <div className="mt-1 text-xs text-muted-foreground italic">{loan.notes}</div>}
+          <div className="text-xs text-muted-foreground">
+            Next interest date: <span className="font-medium text-foreground">{formatDate(nextDate)}</span>
+          </div>
+          {loan.notes && <div className="mt-1 text-xs italic text-muted-foreground">{loan.notes}</div>}
         </div>
         <div className="flex items-center gap-2">
           <select
-            className="h-8 rounded-md border border-input bg-card px-2 text-sm capitalize"
+            className="h-8 rounded-md border border-input bg-card px-2 text-sm"
             value={loan.status}
             onChange={(e) => status.mutate(e.target.value)}
           >
             <option value="active">Active</option>
+            <option value="partially_paid">Partially Paid</option>
             <option value="paid">Paid</option>
-            <option value="overdue">Overdue</option>
+            <option value="overdue">Overdue at Year End</option>
             <option value="restructured">Restructured</option>
           </select>
-          <Button size="sm" variant="ghost" onClick={() => setShowDetails((v) => !v)}>
-            {showDetails ? "Close" : "Edit"}
-          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setShowDetails((v) => !v)}>{showDetails ? "Close" : "Edit"}</Button>
           <ConfirmDelete title="Delete this loan?" description="All linked payments will also be deleted." onConfirm={() => del.mutate()}>
             <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
           </ConfirmDelete>
@@ -447,20 +514,23 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
       </div>
 
       {showDetails && (
-        <div className="mt-3 grid gap-2 rounded-md border border-border bg-card p-3 sm:grid-cols-4">
-          <Field label="Principal">
+        <div className="mt-3 grid gap-2 rounded-md border border-border bg-card p-3 sm:grid-cols-3">
+          <Field label="Loan amount">
             <Input type="number" step="0.01" value={details.principal} onChange={(e) => setDetails({ ...details, principal: Number(e.target.value) })} />
           </Field>
           <Field label="Loan date">
             <Input type="date" value={details.loan_date} onChange={(e) => setDetails({ ...details, loan_date: e.target.value })} />
           </Field>
-          <Field label="Due date">
-            <Input type="date" value={details.due_date} onChange={(e) => setDetails({ ...details, due_date: e.target.value })} />
+          <Field label="Fund cycle end">
+            <Input type="date" value={details.fund_cycle_end} onChange={(e) => setDetails({ ...details, fund_cycle_end: e.target.value })} />
           </Field>
-          <Field label="Notes">
+          <Field label="Interest rate (monthly)">
+            <Input type="number" step="0.001" value={details.monthly_interest_rate} onChange={(e) => setDetails({ ...details, monthly_interest_rate: Number(e.target.value) })} />
+          </Field>
+          <Field label="Notes" full>
             <Input value={details.notes} onChange={(e) => setDetails({ ...details, notes: e.target.value })} />
           </Field>
-          <div className="sm:col-span-4">
+          <div className="sm:col-span-3">
             <Button size="sm" onClick={() => saveDetails.mutate()} disabled={saveDetails.isPending}>
               <Save className="mr-1 h-4 w-4" /> Save loan
             </Button>
@@ -468,37 +538,35 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
         </div>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
         <Stat label="Remaining" value={peso(remaining)} tone={remaining > 0 ? "negative" : undefined} />
         <Stat label="Principal Paid" value={peso(principalPaid)} />
         <Stat label="Interest Paid" value={peso(intPaid)} />
-        <Stat label="Interest Due (mo.)" value={peso(interestDue)} />
+        <Stat label="Interest Due Now" value={peso(interestDue)} tone={interestDue > 0 ? "negative" : undefined} />
+        <Stat label="Interest This Month" value={peso(interestThisMonth)} />
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_140px_140px_1fr_auto]">
+      <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_160px_1fr_auto]">
         <Input type="date" value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} required />
-        <Input type="number" step="0.01" min={0} placeholder="Principal" value={pay.principal_paid || ""} onChange={(e) => setPay({ ...pay, principal_paid: Number(e.target.value) })} />
-        <Input type="number" step="0.01" min={0} placeholder="Interest" value={pay.interest_paid || ""} onChange={(e) => setPay({ ...pay, interest_paid: Number(e.target.value) })} />
-        <Input placeholder="Notes" value={pay.notes} onChange={(e) => setPay({ ...pay, notes: e.target.value })} />
+        <Input type="number" step="0.01" min={0.01} placeholder="Payment amount" value={pay.amount || ""} onChange={(e) => setPay({ ...pay, amount: Number(e.target.value) })} required />
+        <Input placeholder="Notes (optional)" value={pay.notes} onChange={(e) => setPay({ ...pay, notes: e.target.value })} />
         <Button type="submit" size="sm" disabled={addP.isPending}><Plus className="mr-1 h-4 w-4" /> Pay</Button>
       </form>
+      <p className="mt-1 text-xs text-muted-foreground">Payment applies to interest first, then to principal.</p>
       {addP.error && <p className="mt-1 text-sm text-destructive">{(addP.error as Error).message}</p>}
 
       {payments.length > 0 && (
         <div className="mt-3 overflow-x-auto rounded border border-border">
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full min-w-[720px] text-sm">
             <thead className="bg-secondary/50">
-              <tr>{["Date", "Principal", "Interest", "Notes", ""].map((h) => (
+              <tr>{["Date", "Amount", "→ Interest", "→ Principal", "Int. Due After", "Balance After", "Notes", ""].map((h) => (
                 <th key={h} className="border-b border-border px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{h}</th>
               ))}</tr>
             </thead>
             <tbody>
-              {payments
-                .slice()
-                .sort((a: any, b: any) => String(b.date).localeCompare(String(a.date)))
-                .map((p: any) => (
-                  <EditablePaymentRow key={p.id} row={p} updFn={updPay} delFn={delPay} onChange={onChange} />
-                ))}
+              {historyRows.slice().reverse().map(({ p, balAfter, intDueAfter }) => (
+                <EditablePaymentRow key={p.id} row={p} balAfter={balAfter} intDueAfter={intDueAfter} updFn={updPay} delFn={delPay} onChange={onChange} />
+              ))}
             </tbody>
           </table>
         </div>
@@ -507,7 +575,7 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
   );
 }
 
-function EditablePaymentRow({ row, updFn, delFn, onChange }: any) {
+function EditablePaymentRow({ row, balAfter, intDueAfter, updFn, delFn, onChange }: any) {
   const [edit, setEdit] = useState(false);
   const [v, setV] = useState({
     date: row.date,
@@ -538,8 +606,11 @@ function EditablePaymentRow({ row, updFn, delFn, onChange }: any) {
     return (
       <tr className="border-b border-border">
         <td className="px-3 py-2"><Input type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} /></td>
-        <td className="px-3 py-2"><Input type="number" step="0.01" value={v.principal_paid} onChange={(e) => setV({ ...v, principal_paid: Number(e.target.value) })} /></td>
+        <td className="px-3 py-2 text-xs text-muted-foreground">{peso(v.principal_paid + v.interest_paid)}</td>
         <td className="px-3 py-2"><Input type="number" step="0.01" value={v.interest_paid} onChange={(e) => setV({ ...v, interest_paid: Number(e.target.value) })} /></td>
+        <td className="px-3 py-2"><Input type="number" step="0.01" value={v.principal_paid} onChange={(e) => setV({ ...v, principal_paid: Number(e.target.value) })} /></td>
+        <td className="px-3 py-2 text-xs text-muted-foreground">—</td>
+        <td className="px-3 py-2 text-xs text-muted-foreground">—</td>
         <td className="px-3 py-2"><Input value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></td>
         <td className="px-3 py-2 text-right">
           <Button size="sm" onClick={() => upd.mutate()} disabled={upd.isPending}>Save</Button>{" "}
@@ -551,8 +622,11 @@ function EditablePaymentRow({ row, updFn, delFn, onChange }: any) {
   return (
     <tr className="border-b border-border last:border-0">
       <td className="px-3 py-2">{formatDate(row.date)}</td>
-      <td className="px-3 py-2 tabular-nums">{peso(Number(row.principal_paid))}</td>
+      <td className="px-3 py-2 tabular-nums">{peso(Number(row.principal_paid) + Number(row.interest_paid))}</td>
       <td className="px-3 py-2 tabular-nums">{peso(Number(row.interest_paid))}</td>
+      <td className="px-3 py-2 tabular-nums">{peso(Number(row.principal_paid))}</td>
+      <td className="px-3 py-2 tabular-nums">{peso(intDueAfter)}</td>
+      <td className="px-3 py-2 tabular-nums">{peso(balAfter)}</td>
       <td className="px-3 py-2 text-muted-foreground">{row.notes ?? "—"}</td>
       <td className="px-3 py-2 text-right">
         <Button size="sm" variant="ghost" onClick={() => setEdit(true)}>Edit</Button>
@@ -599,3 +673,4 @@ function ConfirmDelete({ title, description, onConfirm, children }: { title: str
     </AlertDialog>
   );
 }
+
