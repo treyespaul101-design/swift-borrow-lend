@@ -15,6 +15,7 @@ import { Route as BorrowerRouteImport } from './routes/borrower'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LenderIndexRouteImport } from './routes/lender.index'
+import { Route as LenderOutsidersRouteImport } from './routes/lender.outsiders'
 import { Route as LenderMembersRouteImport } from './routes/lender.members'
 import { Route as LenderMembersIndexRouteImport } from './routes/lender.members.index'
 import { Route as LenderMembersIdRouteImport } from './routes/lender.members.$id'
@@ -49,6 +50,11 @@ const LenderIndexRoute = LenderIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LenderRoute,
 } as any)
+const LenderOutsidersRoute = LenderOutsidersRouteImport.update({
+  id: '/outsiders',
+  path: '/outsiders',
+  getParentRoute: () => LenderRoute,
+} as any)
 const LenderMembersRoute = LenderMembersRouteImport.update({
   id: '/members',
   path: '/members',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/lender': typeof LenderRouteWithChildren
   '/set-pin': typeof SetPinRoute
   '/lender/members': typeof LenderMembersRouteWithChildren
+  '/lender/outsiders': typeof LenderOutsidersRoute
   '/lender/': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
   '/lender/members/': typeof LenderMembersIndexRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/borrower': typeof BorrowerRoute
   '/set-pin': typeof SetPinRoute
+  '/lender/outsiders': typeof LenderOutsidersRoute
   '/lender': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
   '/lender/members': typeof LenderMembersIndexRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/lender': typeof LenderRouteWithChildren
   '/set-pin': typeof SetPinRoute
   '/lender/members': typeof LenderMembersRouteWithChildren
+  '/lender/outsiders': typeof LenderOutsidersRoute
   '/lender/': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
   '/lender/members/': typeof LenderMembersIndexRoute
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
     | '/lender'
     | '/set-pin'
     | '/lender/members'
+    | '/lender/outsiders'
     | '/lender/'
     | '/lender/members/$id'
     | '/lender/members/'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/borrower'
     | '/set-pin'
+    | '/lender/outsiders'
     | '/lender'
     | '/lender/members/$id'
     | '/lender/members'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/lender'
     | '/set-pin'
     | '/lender/members'
+    | '/lender/outsiders'
     | '/lender/'
     | '/lender/members/$id'
     | '/lender/members/'
@@ -183,6 +195,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LenderIndexRouteImport
       parentRoute: typeof LenderRoute
     }
+    '/lender/outsiders': {
+      id: '/lender/outsiders'
+      path: '/outsiders'
+      fullPath: '/lender/outsiders'
+      preLoaderRoute: typeof LenderOutsidersRouteImport
+      parentRoute: typeof LenderRoute
+    }
     '/lender/members': {
       id: '/lender/members'
       path: '/members'
@@ -223,11 +242,13 @@ const LenderMembersRouteWithChildren = LenderMembersRoute._addFileChildren(
 
 interface LenderRouteChildren {
   LenderMembersRoute: typeof LenderMembersRouteWithChildren
+  LenderOutsidersRoute: typeof LenderOutsidersRoute
   LenderIndexRoute: typeof LenderIndexRoute
 }
 
 const LenderRouteChildren: LenderRouteChildren = {
   LenderMembersRoute: LenderMembersRouteWithChildren,
+  LenderOutsidersRoute: LenderOutsidersRoute,
   LenderIndexRoute: LenderIndexRoute,
 }
 
@@ -244,3 +265,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
