@@ -109,16 +109,18 @@ async function refreshLoanStatus(supabaseAdmin: any, loanId: string) {
   await supabaseAdmin.from("loans").update({ status }).eq("id", loanId);
 }
 
-// Add payment using a single Amount field. Splits to interest first, then principal.
+// Add payment using SEPARATE principal & interest fields. Extra interest becomes Advance Interest Credit.
 export const addLoanPayment = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
         loan_id: z.string().uuid(),
         date: z.string().min(8).max(20),
-        amount: z.number().positive(),
+        principal_paid: z.number().min(0).default(0),
+        interest_paid: z.number().min(0).default(0),
         notes: z.string().max(500).optional().nullable(),
       })
+      .refine((v) => v.principal_paid > 0 || v.interest_paid > 0, "Enter principal or interest amount")
       .parse(d),
   )
   .handler(async ({ data }) => {
@@ -126,39 +128,25 @@ export const addLoanPayment = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: loan } = await supabaseAdmin
       .from("loans")
-      .select("member_id, principal, loan_date, monthly_interest_rate")
+      .select("member_id, principal")
       .eq("id", data.loan_id)
       .single();
     if (!loan) throw new Error("Loan not found");
 
-    const { data: pays } = await supabaseAdmin
-      .from("loan_payments")
-      .select("principal_paid, interest_paid")
-      .eq("loan_id", data.loan_id);
-    const principalPaid = (pays ?? []).reduce((s: number, x: any) => s + Number(x.principal_paid || 0), 0);
-    const intPaid = (pays ?? []).reduce((s: number, x: any) => s + Number(x.interest_paid || 0), 0);
-    const remaining = Math.max(0, Number(loan.principal) - principalPaid);
-    const rate = Number(loan.monthly_interest_rate || 0.05);
-    const months = monthsElapsed(loan.loan_date, data.date);
-    const accrued = months * remaining * rate;
-    const interestDue = Math.max(0, accrued - intPaid);
-
-    const toInterest = Math.min(data.amount, interestDue);
-    const toPrincipal = Math.min(data.amount - toInterest, remaining);
-
     const { error } = await supabaseAdmin.from("loan_payments").insert({
       loan_id: data.loan_id,
       date: data.date,
-      principal_paid: toPrincipal,
-      interest_paid: toInterest,
+      principal_paid: data.principal_paid,
+      interest_paid: data.interest_paid,
       notes: data.notes ?? null,
     });
     if (error) throw new Error(error.message);
 
     await refreshLoanStatus(supabaseAdmin, data.loan_id);
-    await log(admin, "Added loan payment", loan.member_id, `amt=${data.amount} int=${toInterest} prin=${toPrincipal}`);
-    return { ok: true, applied_to_interest: toInterest, applied_to_principal: toPrincipal };
+    await log(admin, "Added loan payment", loan.member_id, `int=${data.interest_paid} prin=${data.principal_paid}`);
+    return { ok: true };
   });
+
 
 export const updateLoanPayment = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
