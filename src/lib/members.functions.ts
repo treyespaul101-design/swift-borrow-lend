@@ -68,7 +68,7 @@ export const getAdminMember = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: member }, { data: contributions }, { data: loans }] = await Promise.all([
+    const [{ data: member }, { data: contributions }, { data: loans }, { data: referredOutsiders }] = await Promise.all([
       supabaseAdmin.from("members").select("*").eq("id", data.id).maybeSingle(),
       supabaseAdmin
         .from("contributions")
@@ -80,11 +80,16 @@ export const getAdminMember = createServerFn({ method: "POST" })
         .select("*, loan_payments(*)")
         .eq("member_id", data.id)
         .order("loan_date", { ascending: false }),
+      supabaseAdmin
+        .from("outsider_borrowers")
+        .select("*, outsider_loans(*, outsider_loan_payments(*))")
+        .eq("referred_by_member_id", data.id),
     ]);
     if (!member) throw new Error("Member not found");
     delete (member as any).pin_hash;
     delete (member as any).pin_salt;
-    return { member, contributions: contributions ?? [], loans: loans ?? [] };
+    return { member, contributions: contributions ?? [], loans: loans ?? [], referredOutsiders: referredOutsiders ?? [] };
+
   });
 
 // ---------- Add new member ----------
