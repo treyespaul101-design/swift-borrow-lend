@@ -492,9 +492,12 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
   const today = new Date();
   const rate = Number(loan.monthly_interest_rate || 0.05);
   const me = monthsElapsed(loan.loan_date, today);
-  const interestDue = Math.max(0, me * remaining * rate - intPaid);
+  const accrued = me * remaining * rate;
+  const interestDue = Math.max(0, accrued - intPaid);
+  const advanceInterestCredit = Math.max(0, intPaid - accrued);
   const interestThisMonth = remaining * rate;
   const nextDate = nextInterestDate(loan.loan_date, today);
+
 
   const [showDetails, setShowDetails] = useState(false);
   const [details, setDetails] = useState({
