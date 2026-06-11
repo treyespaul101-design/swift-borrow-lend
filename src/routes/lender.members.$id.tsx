@@ -350,7 +350,8 @@ function EditableContribRow({ row, updFn, delFn, onChange }: any) {
   if (edit) {
     return (
       <tr className="border-b border-border">
-        <td className="px-3 py-2"><Input type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} /></td>
+        <td className="px-3 py-2"><CycleDateSelect value={isCycleDate(v.date) ? v.date : v.date} onChange={(d) => setV({ ...v, date: d })} options={cycleDateOptions()} allowExisting={v.date} /></td>
+
         <td className="px-3 py-2"><Input type="number" step="0.01" value={v.amount} onChange={(e) => setV({ ...v, amount: Number(e.target.value) })} /></td>
         <td className="px-3 py-2"><Input value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></td>
         <td className="px-3 py-2 text-right">
