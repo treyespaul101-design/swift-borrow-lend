@@ -280,9 +280,10 @@ function ContributionsSection({ memberId, rows, onChange }: { memberId: string; 
   const addFn = useServerFn(addContribution);
   const updFn = useServerFn(updateContribution);
   const delFn = useServerFn(deleteContribution);
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(defaultCycleDate());
   const [amount, setAmount] = useState<number>(0);
   const [notes, setNotes] = useState("");
+  const options = cycleDateOptions();
 
   const add = useMutation({
     mutationFn: () => addFn({ data: { member_id: memberId, date, amount: Number(amount), notes: notes || null } }),
@@ -301,14 +302,16 @@ function ContributionsSection({ memberId, rows, onChange }: { memberId: string; 
 
       <form
         onSubmit={(e) => { e.preventDefault(); add.mutate(); }}
-        className="mt-4 grid gap-2 sm:grid-cols-[150px_140px_1fr_auto]"
+        className="mt-4 grid gap-2 sm:grid-cols-[180px_140px_1fr_auto]"
       >
-        <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        <CycleDateSelect value={date} onChange={setDate} options={options} />
         <Input type="number" step="0.01" min={0.01} placeholder="Amount" value={amount || ""} onChange={(e) => setAmount(Number(e.target.value))} required />
         <Input placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <Button type="submit" disabled={add.isPending}><Plus className="mr-1 h-4 w-4" /> Add</Button>
       </form>
+      <p className="mt-1 text-xs text-muted-foreground">Contributions are only on the 15th or end of each month.</p>
       {add.error && <p className="mt-1 text-sm text-destructive">{(add.error as Error).message}</p>}
+
 
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[480px] text-sm">
