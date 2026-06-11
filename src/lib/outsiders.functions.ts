@@ -189,39 +189,24 @@ export const addOutsiderPayment = createServerFn({ method: "POST" })
     z.object({
       outsider_loan_id: z.string().uuid(),
       date: z.string().min(8).max(20),
-      amount: z.number().positive(),
+      principal_paid: z.number().min(0).default(0),
+      interest_paid: z.number().min(0).default(0),
       notes: z.string().max(500).optional().nullable(),
-    }).parse(d),
+    }).refine((v) => v.principal_paid > 0 || v.interest_paid > 0, "Enter principal or interest amount").parse(d),
   )
   .handler(async ({ data }) => {
     const admin = await requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: loan } = await supabaseAdmin
-      .from("outsider_loans")
-      .select("principal, loan_date, monthly_interest_rate")
-      .eq("id", data.outsider_loan_id).single();
-    if (!loan) throw new Error("Loan not found");
-    const { data: pays } = await supabaseAdmin
-      .from("outsider_loan_payments")
-      .select("principal_paid, interest_paid")
-      .eq("outsider_loan_id", data.outsider_loan_id);
-    const principalPaid = (pays ?? []).reduce((s: number, x: any) => s + Number(x.principal_paid || 0), 0);
-    const intPaid = (pays ?? []).reduce((s: number, x: any) => s + Number(x.interest_paid || 0), 0);
-    const remaining = Math.max(0, Number(loan.principal) - principalPaid);
-    const rate = Number(loan.monthly_interest_rate || 0.05);
-    const months = monthsElapsed(loan.loan_date, data.date);
-    const interestDue = Math.max(0, months * remaining * rate - intPaid);
-    const toInterest = Math.min(data.amount, interestDue);
-    const toPrincipal = Math.min(data.amount - toInterest, remaining);
     const { error } = await supabaseAdmin.from("outsider_loan_payments").insert({
       outsider_loan_id: data.outsider_loan_id, date: data.date,
-      principal_paid: toPrincipal, interest_paid: toInterest, notes: data.notes ?? null,
+      principal_paid: data.principal_paid, interest_paid: data.interest_paid, notes: data.notes ?? null,
     });
     if (error) throw new Error(error.message);
     await refreshOutsiderLoanStatus(supabaseAdmin, data.outsider_loan_id);
-    await log(admin, "Added outsider payment", `amt=${data.amount}`);
-    return { ok: true, applied_to_interest: toInterest, applied_to_principal: toPrincipal };
+    await log(admin, "Added outsider payment", `int=${data.interest_paid} prin=${data.principal_paid}`);
+    return { ok: true };
   });
+
 
 export const updateOutsiderPayment = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
