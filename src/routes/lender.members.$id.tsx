@@ -621,15 +621,22 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
         <Stat label="Interest Due Now" value={peso(interestDue)} tone={interestDue > 0 ? "negative" : undefined} />
         <Stat label="Interest This Month" value={peso(interestThisMonth)} />
       </div>
+      {advanceInterestCredit > 0 && (
+        <div className="mt-2 rounded-md bg-success/10 px-3 py-1.5 text-xs text-success">
+          Advance Interest Credit: <span className="font-semibold">{peso(advanceInterestCredit)}</span> · will be used for the next interest cycle.
+        </div>
+      )}
 
-      <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_160px_1fr_auto]">
+      <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_140px_140px_1fr_auto]">
         <Input type="date" value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} required />
-        <Input type="number" step="0.01" min={0.01} placeholder="Payment amount" value={pay.amount || ""} onChange={(e) => setPay({ ...pay, amount: Number(e.target.value) })} required />
+        <Input type="number" step="0.01" min={0} placeholder="Principal Payment" value={pay.principal_paid || ""} onChange={(e) => setPay({ ...pay, principal_paid: Number(e.target.value) })} />
+        <Input type="number" step="0.01" min={0} placeholder="Interest Payment" value={pay.interest_paid || ""} onChange={(e) => setPay({ ...pay, interest_paid: Number(e.target.value) })} />
         <Input placeholder="Notes (optional)" value={pay.notes} onChange={(e) => setPay({ ...pay, notes: e.target.value })} />
         <Button type="submit" size="sm" disabled={addP.isPending}><Plus className="mr-1 h-4 w-4" /> Pay</Button>
       </form>
-      <p className="mt-1 text-xs text-muted-foreground">Payment applies to interest first, then to principal.</p>
+      <p className="mt-1 text-xs text-muted-foreground">Principal reduces the loan balance. Extra interest becomes Advance Interest Credit.</p>
       {addP.error && <p className="mt-1 text-sm text-destructive">{(addP.error as Error).message}</p>}
+
 
       {payments.length > 0 && (
         <div className="mt-3 overflow-x-auto rounded border border-border">
