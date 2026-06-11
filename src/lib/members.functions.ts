@@ -34,23 +34,41 @@ export const getMyDashboard = createServerFn({ method: "POST" })
     return { member, contributions: contributions ?? [], loans: loans ?? [] };
   });
 
-// ---------- Admin listing ----------
+// ---------- Admin listing (with aggregates for mobile-friendly table) ----------
 export const listMembers = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
-    .from("members")
-    .select("id, member_code, name, contact, regular_amount, status, last_login, pin_is_temporary")
-    .order("name");
-  return data ?? [];
+  const [{ data: members }, { data: contributions }, { data: loans }, { data: pays }] = await Promise.all([
+    supabaseAdmin.from("members").select("id, member_code, name, contact, regular_amount, status, last_login, pin_is_temporary, starting_balance").order("name"),
+    supabaseAdmin.from("contributions").select("member_id, amount"),
+    supabaseAdmin.from("loans").select("id, member_id, principal"),
+    supabaseAdmin.from("loan_payments").select("loan_id, principal_paid"),
+  ]);
+  const paidByMember = new Map<string, number>();
+  for (const c of contributions ?? []) paidByMember.set(c.member_id, (paidByMember.get(c.member_id) ?? 0) + Number(c.amount || 0));
+  const paidByLoan = new Map<string, number>();
+  for (const p of pays ?? []) paidByLoan.set(p.loan_id, (paidByLoan.get(p.loan_id) ?? 0) + Number(p.principal_paid || 0));
+  const principalByMember = new Map<string, number>();
+  const principalPaidByMember = new Map<string, number>();
+  for (const l of loans ?? []) {
+    principalByMember.set(l.member_id, (principalByMember.get(l.member_id) ?? 0) + Number(l.principal || 0));
+    principalPaidByMember.set(l.member_id, (principalPaidByMember.get(l.member_id) ?? 0) + (paidByLoan.get(l.id) ?? 0));
+  }
+  return (members ?? []).map((m: any) => {
+    const totalPaid = paidByMember.get(m.id) ?? 0;
+    const principal = principalByMember.get(m.id) ?? 0;
+    const principalPaid = principalPaidByMember.get(m.id) ?? 0;
+    return { ...m, _totalPaid: totalPaid, _loanBalance: Math.max(0, principal - principalPaid) };
+  });
 });
+
 
 export const getAdminMember = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     await requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: member }, { data: contributions }, { data: loans }] = await Promise.all([
+    const [{ data: member }, { data: contributions }, { data: loans }, { data: referredOutsiders }] = await Promise.all([
       supabaseAdmin.from("members").select("*").eq("id", data.id).maybeSingle(),
       supabaseAdmin
         .from("contributions")
@@ -62,11 +80,16 @@ export const getAdminMember = createServerFn({ method: "POST" })
         .select("*, loan_payments(*)")
         .eq("member_id", data.id)
         .order("loan_date", { ascending: false }),
+      supabaseAdmin
+        .from("outsider_borrowers")
+        .select("*, outsider_loans(*, outsider_loan_payments(*))")
+        .eq("referred_by_member_id", data.id),
     ]);
     if (!member) throw new Error("Member not found");
     delete (member as any).pin_hash;
     delete (member as any).pin_salt;
-    return { member, contributions: contributions ?? [], loans: loans ?? [] };
+    return { member, contributions: contributions ?? [], loans: loans ?? [], referredOutsiders: referredOutsiders ?? [] };
+
   });
 
 // ---------- Add new member ----------
@@ -378,6 +401,15 @@ export const getBackupData = createServerFn({ method: "GET" }).handler(async () 
     };
   });
 
+  const today = new Date();
+  function accruedFor(loanDate: string, rate: number, principal: number, principalPaid: number) {
+    const a = new Date(loanDate);
+    let me = (today.getFullYear() - a.getFullYear()) * 12 + (today.getMonth() - a.getMonth());
+    if (today.getDate() < a.getDate()) me -= 1;
+    me = Math.max(0, me);
+    return me * Math.max(0, principal - principalPaid) * rate;
+  }
+
   return {
     members: members.map((x: any) => ({
       Code: x.member_code, Name: x.name, Contact: x.contact ?? "",
@@ -388,11 +420,23 @@ export const getBackupData = createServerFn({ method: "GET" }).handler(async () 
       Member: (memberById.get(x.member_id) as any)?.name ?? "", Code: (memberById.get(x.member_id) as any)?.member_code ?? "",
       Date: x.date, Amount: Number(x.amount), Notes: x.notes ?? "",
     })),
-    loans: loans.map((x: any) => ({
-      Member: (memberById.get(x.member_id) as any)?.name ?? "", Code: (memberById.get(x.member_id) as any)?.member_code ?? "",
-      Principal: Number(x.principal), "Loan Date": x.loan_date, "Fund Cycle End": x.fund_cycle_end ?? "",
-      "Interest Rate": Number(x.monthly_interest_rate), Status: x.status, Notes: x.notes ?? "",
-    })),
+    loans: loans.map((x: any) => {
+      const myP = payments.filter((q: any) => q.loan_id === x.id);
+      const pp = myP.reduce((s: number, q: any) => s + Number(q.principal_paid || 0), 0);
+      const ip = myP.reduce((s: number, q: any) => s + Number(q.interest_paid || 0), 0);
+      const accrued = accruedFor(x.loan_date, Number(x.monthly_interest_rate || 0.05), Number(x.principal), pp);
+      return {
+        Member: (memberById.get(x.member_id) as any)?.name ?? "", Code: (memberById.get(x.member_id) as any)?.member_code ?? "",
+        Principal: Number(x.principal), "Loan Date": x.loan_date, "Fund Cycle End": x.fund_cycle_end ?? "",
+        "Interest Rate": Number(x.monthly_interest_rate),
+        "Principal Paid": pp,
+        "Interest Paid": ip,
+        "Remaining Loan Balance": Math.max(0, Number(x.principal) - pp),
+        "Remaining Interest Due": Math.max(0, accrued - ip),
+        "Advance Interest Credit": Math.max(0, ip - accrued),
+        Status: x.status, Notes: x.notes ?? "",
+      };
+    }),
     payments: payments.map((x: any) => {
       const ln = loanById.get(x.loan_id) as any;
       const mb = ln ? memberById.get(ln.member_id) : null;
@@ -400,36 +444,51 @@ export const getBackupData = createServerFn({ method: "GET" }).handler(async () 
       return {
         Member: (mb as any)?.name ?? "", Code: (mb as any)?.member_code ?? "",
         Date: x.date,
-        "Payment Amount": Number(x.principal_paid) + Number(x.interest_paid),
-        "Applied to Interest": Number(x.interest_paid),
-        "Applied to Principal": Number(x.principal_paid),
+        "Principal Payment": Number(x.principal_paid),
+        "Interest Payment": Number(x.interest_paid),
         "Remaining Loan Balance": remainingP,
         Notes: x.notes ?? "",
       };
     }),
-    outsiders: outsiders.map((x: any) => ({
-      Name: x.name, Contact: x.contact ?? "", Address: x.address ?? "", Email: x.email ?? "",
-      "Referred By": x.referred_by_name ?? "", Relationship: x.relationship ?? "",
-      Status: x.status, Notes: x.notes ?? "",
-    })),
-    outsiderLoans: outsiderLoans.map((x: any) => ({
-      Outsider: (outsiderById.get(x.outsider_id) as any)?.name ?? "",
-      Principal: Number(x.principal), "Loan Date": x.loan_date,
-      "Fund Cycle End": x.fund_cycle_end ?? "", "Interest Rate": Number(x.monthly_interest_rate),
-      Status: x.status, Notes: x.notes ?? "",
-    })),
+    outsiders: outsiders.map((x: any) => {
+      const guarantor = x.referred_by_member_id ? (memberById.get(x.referred_by_member_id) as any) : null;
+      return {
+        Name: x.name, Contact: x.contact ?? "", Address: x.address ?? "", Email: x.email ?? "",
+        "Referred By": x.referred_by_name ?? "",
+        "Guarantor Member Code": guarantor?.member_code ?? "",
+        Relationship: x.relationship ?? "",
+        Status: x.status, Notes: x.notes ?? "",
+      };
+    }),
+    outsiderLoans: outsiderLoans.map((x: any) => {
+      const myP = outsiderPayments.filter((q: any) => q.outsider_loan_id === x.id);
+      const pp = myP.reduce((s: number, q: any) => s + Number(q.principal_paid || 0), 0);
+      const ip = myP.reduce((s: number, q: any) => s + Number(q.interest_paid || 0), 0);
+      const accrued = accruedFor(x.loan_date, Number(x.monthly_interest_rate || 0.05), Number(x.principal), pp);
+      return {
+        Outsider: (outsiderById.get(x.outsider_id) as any)?.name ?? "",
+        Principal: Number(x.principal), "Loan Date": x.loan_date,
+        "Fund Cycle End": x.fund_cycle_end ?? "", "Interest Rate": Number(x.monthly_interest_rate),
+        "Principal Paid": pp,
+        "Interest Paid": ip,
+        "Remaining Loan Balance": Math.max(0, Number(x.principal) - pp),
+        "Remaining Interest Due": Math.max(0, accrued - ip),
+        "Advance Interest Credit": Math.max(0, ip - accrued),
+        Status: x.status, Notes: x.notes ?? "",
+      };
+    }),
     outsiderPayments: outsiderPayments.map((x: any) => {
       const ln = oloanById.get(x.outsider_loan_id) as any;
       const ob2 = ln ? outsiderById.get(ln.outsider_id) : null;
       return {
         Outsider: (ob2 as any)?.name ?? "",
         Date: x.date,
-        "Payment Amount": Number(x.principal_paid) + Number(x.interest_paid),
-        "Applied to Interest": Number(x.interest_paid),
-        "Applied to Principal": Number(x.principal_paid),
+        "Principal Payment": Number(x.principal_paid),
+        "Interest Payment": Number(x.interest_paid),
         Notes: x.notes ?? "",
       };
     }),
     summary,
   };
 });
+

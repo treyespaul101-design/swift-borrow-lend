@@ -92,26 +92,47 @@ function OutsidersList() {
         </form>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-card">
-        <table className="w-full min-w-[840px] text-sm">
+      {/* Mobile cards */}
+      <div className="space-y-2 sm:hidden">
+        {isLoading && <p className="text-center text-sm text-muted-foreground">Loading…</p>}
+        {!isLoading && (data ?? []).length === 0 && <p className="text-center text-sm text-muted-foreground">No outsider borrowers yet.</p>}
+        {(data ?? []).map((b: any) => (
+          <div key={b.id} className="rounded-lg border border-border bg-card p-3 shadow-sm">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <Link to="/lender/outsiders/$id" params={{ id: b.id }} className="block truncate font-medium hover:underline">{b.name}</Link>
+                <div className="mt-0.5 text-xs capitalize text-muted-foreground">{b.status}</div>
+              </div>
+              <Button asChild size="sm"><Link to="/lender/outsiders/$id" params={{ id: b.id }}>View</Link></Button>
+            </div>
+            <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+              <div><dt className="text-muted-foreground">Balance</dt><dd className={cn("tabular-nums", b._balance > 0 && "text-destructive font-medium")}>{peso(b._balance)}</dd></div>
+              <div><dt className="text-muted-foreground">Int. Paid</dt><dd className="tabular-nums">{peso(b._interestPaid)}</dd></div>
+              <div><dt className="text-muted-foreground">Int. Due</dt><dd className={cn("tabular-nums", b._interestDue > 0 && "text-destructive font-medium")}>{peso(b._interestDue)}</dd></div>
+            </dl>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden overflow-x-auto rounded-lg border border-border bg-card sm:block">
+        <table className="w-full text-sm">
           <thead className="bg-secondary/50">
-            <tr>{["Name", "Contact", "Referred By", "Loans", "Balance", "Interest Paid", "Status", ""].map((h) => (
+            <tr>{["Name", "Loan Balance", "Interest Paid", "Interest Due", "Status", ""].map((h) => (
               <th key={h} className="border-b border-border px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{h}</th>
             ))}</tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">Loading…</td></tr>}
-            {!isLoading && (data ?? []).length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">No outsider borrowers yet.</td></tr>}
+            {isLoading && <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">Loading…</td></tr>}
+            {!isLoading && (data ?? []).length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">No outsider borrowers yet.</td></tr>}
             {(data ?? []).map((b: any) => (
               <tr key={b.id} className="border-b border-border last:border-0 hover:bg-secondary/30">
                 <td className="px-3 py-2 font-medium">
                   <Link to="/lender/outsiders/$id" params={{ id: b.id }} className="hover:underline">{b.name}</Link>
                 </td>
-                <td className="px-3 py-2 text-muted-foreground">{b.contact ?? "—"}</td>
-                <td className="px-3 py-2 text-muted-foreground">{b.referred_by_name ?? "—"}</td>
-                <td className="px-3 py-2 tabular-nums">{b._loanCount}</td>
                 <td className={cn("px-3 py-2 tabular-nums", b._balance > 0 && "text-destructive font-medium")}>{peso(b._balance)}</td>
                 <td className="px-3 py-2 tabular-nums">{peso(b._interestPaid)}</td>
+                <td className={cn("px-3 py-2 tabular-nums", b._interestDue > 0 && "text-destructive font-medium")}>{peso(b._interestDue)}</td>
                 <td className="px-3 py-2 capitalize">{b.status}</td>
                 <td className="px-3 py-2 text-right">
                   <Button asChild size="sm" variant="ghost"><Link to="/lender/outsiders/$id" params={{ id: b.id }}>View</Link></Button>
@@ -124,6 +145,7 @@ function OutsidersList() {
     </div>
   );
 }
+
 
 function Field({ label, full, children }: { label: string; full?: boolean; children: React.ReactNode }) {
   return (

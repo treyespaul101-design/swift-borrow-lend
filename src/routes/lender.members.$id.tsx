@@ -11,10 +11,12 @@ import { Input } from "@/components/ui/input";
 import { peso, formatDate } from "@/lib/format";
 import { ArrowLeft, KeyRound, Trash2, Plus, Save, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { cycleDateOptions, defaultCycleDate, isCycleDate } from "@/lib/contribution-dates";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+
 
 export const Route = createFileRoute("/lender/members/$id")({
   head: () => ({ meta: [{ title: "Member Profile — Admin" }] }),
@@ -43,6 +45,7 @@ function MemberProfile() {
   // ----- derived totals -----
   const contribs = data.contributions as any[];
   const loans = data.loans as any[];
+  const referredOutsiders = ((data as any).referredOutsiders ?? []) as any[];
   const totalPaid = contribs.reduce((s, c) => s + Number(c.amount), 0);
   const expected = Number(m.starting_balance || 0);
   const balance = totalPaid - expected;
@@ -52,13 +55,18 @@ function MemberProfile() {
   const principalPaid = loans.reduce((s, l) => s + (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0), 0);
   const loanBalance = Math.max(0, principal - principalPaid);
   const interestPaid = loans.reduce((s, l) => s + (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0), 0);
-  const interestDue = loans
-    .filter((l) => l.status === "active")
-    .reduce((s, l) => {
-      const paid = (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
-      const rem = Math.max(0, Number(l.principal) - paid);
-      return s + rem * Number(l.monthly_interest_rate || 0.05);
-    }, 0);
+  const today = new Date();
+  let interestDue = 0; let advanceInterest = 0;
+  for (const l of loans) {
+    const ps = l.loan_payments ?? [];
+    const pp = ps.reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
+    const ip = ps.reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0);
+    const rem = Math.max(0, Number(l.principal) - pp);
+    const rate = Number(l.monthly_interest_rate || 0.05);
+    const accrued = monthsElapsed(l.loan_date, today) * rem * rate;
+    interestDue += Math.max(0, accrued - ip);
+    advanceInterest += Math.max(0, ip - accrued);
+  }
 
   return (
     <div className="space-y-6">
@@ -76,16 +84,76 @@ function MemberProfile() {
         <SummaryCard label="Pending Balance" value={peso(pending)} tone={pending > 0 ? "negative" : undefined} />
         <SummaryCard label="Loan Balance" value={peso(loanBalance)} tone={loanBalance > 0 ? "negative" : undefined} />
         <SummaryCard label="Interest Paid" value={peso(interestPaid)} tone="positive" />
-        <SummaryCard label="Interest Due (mo.)" value={peso(interestDue)} />
+        <SummaryCard label="Interest Due" value={peso(interestDue)} tone={interestDue > 0 ? "negative" : undefined} />
+        <SummaryCard label="Advance Interest" value={peso(advanceInterest)} tone={advanceInterest > 0 ? "positive" : undefined} />
         <SummaryCard label="Active Loans" value={String(loans.filter((l) => l.status === "active").length)} />
-        <SummaryCard label="Contributions" value={String(contribs.length)} />
       </section>
 
       <ContributionsSection memberId={id} rows={data.contributions} onChange={refresh} />
       <LoansSection memberId={id} loans={data.loans} onChange={refresh} />
+      <ReferredOutsidersSection rows={referredOutsiders} />
     </div>
   );
 }
+
+function ReferredOutsidersSection({ rows }: { rows: any[] }) {
+  if (!rows || rows.length === 0) return null;
+  const today = new Date();
+  return (
+    <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Referred Outsider Borrowers</h2>
+        <span className="text-xs uppercase tracking-wide text-muted-foreground">Admin only · {rows.length}</span>
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {rows.map((o) => {
+          const loans = (o.outsider_loans ?? []) as any[];
+          let bal = 0, intPaid = 0, intDue = 0; let nextDate: string | null = null; let activeStatus = "—";
+          for (const l of loans) {
+            const ps = l.outsider_loan_payments ?? [];
+            const pp = ps.reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
+            const ip = ps.reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0);
+            const rem = Math.max(0, Number(l.principal) - pp);
+            bal += rem; intPaid += ip;
+            if (l.status !== "paid" && rem > 0) {
+              activeStatus = l.status;
+              const me = monthsElapsed(l.loan_date, today);
+              const accrued = me * rem * Number(l.monthly_interest_rate || 0.05);
+              intDue += Math.max(0, accrued - ip);
+              const nd = nextInterestDate(l.loan_date, today);
+              if (!nextDate || nd < nextDate) nextDate = nd;
+            }
+          }
+          return (
+            <div key={o.id} className="rounded-lg border border-border bg-background p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="truncate font-medium">{o.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {o.contact ?? "—"} {o.relationship ? `· ${o.relationship}` : ""}
+                  </div>
+                </div>
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/lender/outsiders/$id" params={{ id: o.id }}>View</Link>
+                </Button>
+              </div>
+              <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                <div><dt className="text-muted-foreground">Balance</dt><dd className={cn("tabular-nums", bal > 0 && "text-destructive font-medium")}>{peso(bal)}</dd></div>
+                <div><dt className="text-muted-foreground">Int. Paid</dt><dd className="tabular-nums">{peso(intPaid)}</dd></div>
+                <div><dt className="text-muted-foreground">Int. Due</dt><dd className={cn("tabular-nums", intDue > 0 && "text-destructive font-medium")}>{peso(intDue)}</dd></div>
+              </dl>
+              <div className="mt-2 text-xs text-muted-foreground">
+                Status: <span className="capitalize text-foreground">{activeStatus}</span>
+                {nextDate && <> · Next interest: <span className="text-foreground">{formatDate(nextDate)}</span></>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 
 function SummaryCard({ label, value, tone }: { label: string; value: string; tone?: "positive" | "negative" }) {
   return (
@@ -212,9 +280,10 @@ function ContributionsSection({ memberId, rows, onChange }: { memberId: string; 
   const addFn = useServerFn(addContribution);
   const updFn = useServerFn(updateContribution);
   const delFn = useServerFn(deleteContribution);
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(defaultCycleDate());
   const [amount, setAmount] = useState<number>(0);
   const [notes, setNotes] = useState("");
+  const options = cycleDateOptions();
 
   const add = useMutation({
     mutationFn: () => addFn({ data: { member_id: memberId, date, amount: Number(amount), notes: notes || null } }),
@@ -233,14 +302,16 @@ function ContributionsSection({ memberId, rows, onChange }: { memberId: string; 
 
       <form
         onSubmit={(e) => { e.preventDefault(); add.mutate(); }}
-        className="mt-4 grid gap-2 sm:grid-cols-[150px_140px_1fr_auto]"
+        className="mt-4 grid gap-2 sm:grid-cols-[180px_140px_1fr_auto]"
       >
-        <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        <CycleDateSelect value={date} onChange={setDate} options={options} />
         <Input type="number" step="0.01" min={0.01} placeholder="Amount" value={amount || ""} onChange={(e) => setAmount(Number(e.target.value))} required />
         <Input placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <Button type="submit" disabled={add.isPending}><Plus className="mr-1 h-4 w-4" /> Add</Button>
       </form>
+      <p className="mt-1 text-xs text-muted-foreground">Contributions are only on the 15th or end of each month.</p>
       {add.error && <p className="mt-1 text-sm text-destructive">{(add.error as Error).message}</p>}
+
 
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[480px] text-sm">
@@ -279,7 +350,8 @@ function EditableContribRow({ row, updFn, delFn, onChange }: any) {
   if (edit) {
     return (
       <tr className="border-b border-border">
-        <td className="px-3 py-2"><Input type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} /></td>
+        <td className="px-3 py-2"><CycleDateSelect value={isCycleDate(v.date) ? v.date : v.date} onChange={(d) => setV({ ...v, date: d })} options={cycleDateOptions()} allowExisting={v.date} /></td>
+
         <td className="px-3 py-2"><Input type="number" step="0.01" value={v.amount} onChange={(e) => setV({ ...v, amount: Number(e.target.value) })} /></td>
         <td className="px-3 py-2"><Input value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></td>
         <td className="px-3 py-2 text-right">
@@ -420,9 +492,12 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
   const today = new Date();
   const rate = Number(loan.monthly_interest_rate || 0.05);
   const me = monthsElapsed(loan.loan_date, today);
-  const interestDue = Math.max(0, me * remaining * rate - intPaid);
+  const accrued = me * remaining * rate;
+  const interestDue = Math.max(0, accrued - intPaid);
+  const advanceInterestCredit = Math.max(0, intPaid - accrued);
   const interestThisMonth = remaining * rate;
   const nextDate = nextInterestDate(loan.loan_date, today);
+
 
   const [showDetails, setShowDetails] = useState(false);
   const [details, setDetails] = useState({
@@ -448,17 +523,18 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
     onError: (e: any) => toast.error(e?.message ?? "Update failed"),
   });
 
-  const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), amount: 0, notes: "" });
+  const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), principal_paid: 0, interest_paid: 0, notes: "" });
   const addP = useMutation({
     mutationFn: () =>
-      addPay({ data: { loan_id: loan.id, date: pay.date, amount: Number(pay.amount), notes: pay.notes || null } }),
-    onSuccess: (res: any) => {
-      setPay({ ...pay, amount: 0, notes: "" });
+      addPay({ data: { loan_id: loan.id, date: pay.date, principal_paid: Number(pay.principal_paid) || 0, interest_paid: Number(pay.interest_paid) || 0, notes: pay.notes || null } }),
+    onSuccess: () => {
+      setPay({ ...pay, principal_paid: 0, interest_paid: 0, notes: "" });
       onChange();
-      toast.success(`Payment recorded · Interest ${peso(res?.applied_to_interest ?? 0)} · Principal ${peso(res?.applied_to_principal ?? 0)}`);
+      toast.success("Payment recorded");
     },
     onError: (e: any) => toast.error(e?.message ?? "Payment failed"),
   });
+
   const status = useMutation({
     mutationFn: (s: string) => updFn({ data: { id: loan.id, status: s as any } }),
     onSuccess: () => { onChange(); toast.success("Loan status changed"); },
@@ -545,15 +621,22 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
         <Stat label="Interest Due Now" value={peso(interestDue)} tone={interestDue > 0 ? "negative" : undefined} />
         <Stat label="Interest This Month" value={peso(interestThisMonth)} />
       </div>
+      {advanceInterestCredit > 0 && (
+        <div className="mt-2 rounded-md bg-success/10 px-3 py-1.5 text-xs text-success">
+          Advance Interest Credit: <span className="font-semibold">{peso(advanceInterestCredit)}</span> · will be used for the next interest cycle.
+        </div>
+      )}
 
-      <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_160px_1fr_auto]">
+      <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_140px_140px_1fr_auto]">
         <Input type="date" value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} required />
-        <Input type="number" step="0.01" min={0.01} placeholder="Payment amount" value={pay.amount || ""} onChange={(e) => setPay({ ...pay, amount: Number(e.target.value) })} required />
+        <Input type="number" step="0.01" min={0} placeholder="Principal Payment" value={pay.principal_paid || ""} onChange={(e) => setPay({ ...pay, principal_paid: Number(e.target.value) })} />
+        <Input type="number" step="0.01" min={0} placeholder="Interest Payment" value={pay.interest_paid || ""} onChange={(e) => setPay({ ...pay, interest_paid: Number(e.target.value) })} />
         <Input placeholder="Notes (optional)" value={pay.notes} onChange={(e) => setPay({ ...pay, notes: e.target.value })} />
         <Button type="submit" size="sm" disabled={addP.isPending}><Plus className="mr-1 h-4 w-4" /> Pay</Button>
       </form>
-      <p className="mt-1 text-xs text-muted-foreground">Payment applies to interest first, then to principal.</p>
+      <p className="mt-1 text-xs text-muted-foreground">Principal reduces the loan balance. Extra interest becomes Advance Interest Credit.</p>
       {addP.error && <p className="mt-1 text-sm text-destructive">{(addP.error as Error).message}</p>}
+
 
       {payments.length > 0 && (
         <div className="mt-3 overflow-x-auto rounded border border-border">
@@ -673,4 +756,26 @@ function ConfirmDelete({ title, description, onConfirm, children }: { title: str
     </AlertDialog>
   );
 }
+
+function CycleDateSelect({
+  value, onChange, options, allowExisting,
+}: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; allowExisting?: string }) {
+  const inList = options.some((o) => o.value === value);
+  return (
+    <select
+      className="h-9 w-full rounded-md border border-input bg-card px-2 text-sm"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      required
+    >
+      {!inList && allowExisting && (
+        <option value={allowExisting}>{allowExisting} (existing)</option>
+      )}
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>{o.label}</option>
+      ))}
+    </select>
+  );
+}
+
 

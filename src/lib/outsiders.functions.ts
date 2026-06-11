@@ -7,12 +7,14 @@ async function log(admin: string, action: string, notes?: string) {
   await supabaseAdmin.from("activity_log").insert({ admin_username: admin, action, member_id: null, notes });
 }
 
-function monthsElapsed(loanDate: string, payDate: string) {
+function _monthsElapsed(loanDate: string, payDate: string) {
   const a = new Date(loanDate); const b = new Date(payDate);
   let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
   if (b.getDate() < a.getDate()) m -= 1;
   return Math.max(0, m);
 }
+void _monthsElapsed;
+
 function defaultFundCycleEnd(loanDate: string) {
   const d = new Date(loanDate); return `${d.getFullYear()}-12-31`;
 }
@@ -49,15 +51,28 @@ export const listOutsiders = createServerFn({ method: "GET" }).handler(async () 
     const arr = paysByLoan.get(p.outsider_loan_id) ?? [];
     arr.push(p); paysByLoan.set(p.outsider_loan_id, arr);
   }
+  const today = new Date();
   return (borrowers ?? []).map((b: any) => {
     const myLoans = loansByB.get(b.id) ?? [];
-    let principal = 0, principalPaid = 0, intPaid = 0;
+    let principal = 0, principalPaid = 0, intPaid = 0, accrued = 0, anyActive = false, nextDate: string | null = null;
     for (const l of myLoans) {
       principal += Number(l.principal);
       const ps = paysByLoan.get(l.id) ?? [];
-      for (const p of ps) {
-        principalPaid += Number(p.principal_paid || 0);
-        intPaid += Number(p.interest_paid || 0);
+      const pp = ps.reduce((s: number, p: any) => s + Number(p.principal_paid || 0), 0);
+      const ip = ps.reduce((s: number, p: any) => s + Number(p.interest_paid || 0), 0);
+      principalPaid += pp; intPaid += ip;
+      const bal = Math.max(0, Number(l.principal) - pp);
+      if (l.status !== "paid" && bal > 0) {
+        anyActive = true;
+        const rate = Number(l.monthly_interest_rate || 0.05);
+        const a = new Date(l.loan_date);
+        let me = (today.getFullYear() - a.getFullYear()) * 12 + (today.getMonth() - a.getMonth());
+        if (today.getDate() < a.getDate()) me -= 1;
+        me = Math.max(0, me);
+        accrued += me * bal * rate;
+        const nd = new Date(a); nd.setMonth(a.getMonth() + me + 1);
+        const ndStr = nd.toISOString().slice(0, 10);
+        if (!nextDate || ndStr < nextDate) nextDate = ndStr;
       }
     }
     return {
@@ -65,12 +80,17 @@ export const listOutsiders = createServerFn({ method: "GET" }).handler(async () 
       _principal: principal,
       _balance: Math.max(0, principal - principalPaid),
       _interestPaid: intPaid,
+      _interestDue: Math.max(0, accrued - intPaid),
+      _advanceInterest: Math.max(0, intPaid - accrued),
       _loanCount: myLoans.length,
+      _nextInterestDate: nextDate,
+      _hasActive: anyActive,
     };
   });
 });
 
 export const getOutsider = createServerFn({ method: "POST" })
+
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     await requireAdmin();
@@ -189,39 +209,24 @@ export const addOutsiderPayment = createServerFn({ method: "POST" })
     z.object({
       outsider_loan_id: z.string().uuid(),
       date: z.string().min(8).max(20),
-      amount: z.number().positive(),
+      principal_paid: z.number().min(0).default(0),
+      interest_paid: z.number().min(0).default(0),
       notes: z.string().max(500).optional().nullable(),
-    }).parse(d),
+    }).refine((v) => v.principal_paid > 0 || v.interest_paid > 0, "Enter principal or interest amount").parse(d),
   )
   .handler(async ({ data }) => {
     const admin = await requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: loan } = await supabaseAdmin
-      .from("outsider_loans")
-      .select("principal, loan_date, monthly_interest_rate")
-      .eq("id", data.outsider_loan_id).single();
-    if (!loan) throw new Error("Loan not found");
-    const { data: pays } = await supabaseAdmin
-      .from("outsider_loan_payments")
-      .select("principal_paid, interest_paid")
-      .eq("outsider_loan_id", data.outsider_loan_id);
-    const principalPaid = (pays ?? []).reduce((s: number, x: any) => s + Number(x.principal_paid || 0), 0);
-    const intPaid = (pays ?? []).reduce((s: number, x: any) => s + Number(x.interest_paid || 0), 0);
-    const remaining = Math.max(0, Number(loan.principal) - principalPaid);
-    const rate = Number(loan.monthly_interest_rate || 0.05);
-    const months = monthsElapsed(loan.loan_date, data.date);
-    const interestDue = Math.max(0, months * remaining * rate - intPaid);
-    const toInterest = Math.min(data.amount, interestDue);
-    const toPrincipal = Math.min(data.amount - toInterest, remaining);
     const { error } = await supabaseAdmin.from("outsider_loan_payments").insert({
       outsider_loan_id: data.outsider_loan_id, date: data.date,
-      principal_paid: toPrincipal, interest_paid: toInterest, notes: data.notes ?? null,
+      principal_paid: data.principal_paid, interest_paid: data.interest_paid, notes: data.notes ?? null,
     });
     if (error) throw new Error(error.message);
     await refreshOutsiderLoanStatus(supabaseAdmin, data.outsider_loan_id);
-    await log(admin, "Added outsider payment", `amt=${data.amount}`);
-    return { ok: true, applied_to_interest: toInterest, applied_to_principal: toPrincipal };
+    await log(admin, "Added outsider payment", `int=${data.interest_paid} prin=${data.principal_paid}`);
+    return { ok: true };
   });
+
 
 export const updateOutsiderPayment = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>

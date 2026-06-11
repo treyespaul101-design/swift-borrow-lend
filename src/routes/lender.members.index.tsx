@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Plus, Search, ChevronRight, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { peso } from "@/lib/format";
 
 export const Route = createFileRoute("/lender/members/")({
   head: () => ({ meta: [{ title: "Members — Admin" }] }),
@@ -29,12 +30,17 @@ function MembersPage() {
     );
   }, [data, q]);
 
+  async function copyCode(code: string) {
+    try { await navigator.clipboard.writeText(code); toast.success("Member code copied"); }
+    catch { toast.error("Copy failed"); }
+  }
+
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap sm:justify-between">
+        <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Admin</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Members</h1>
+          <h1 className="mt-1 truncate text-xl font-semibold tracking-tight sm:text-2xl">Members</h1>
         </div>
         <AddMemberDialog />
       </header>
@@ -44,51 +50,64 @@ function MembersPage() {
         <Input placeholder="Search by name or code…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
-        <table className="w-full min-w-[640px] text-sm">
+      {/* Mobile: card list */}
+      <div className="space-y-2 sm:hidden">
+        {isLoading && <p className="text-center text-sm text-muted-foreground">Loading…</p>}
+        {!isLoading && rows.length === 0 && <p className="text-center text-sm text-muted-foreground">No members found.</p>}
+        {rows.map((m) => (
+          <div key={m.id} className="rounded-lg border border-border bg-card p-3 shadow-sm">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="truncate font-medium">{m.name}</div>
+                <div className="mt-0.5 flex items-center gap-1">
+                  <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs">{m.member_code}</span>
+                  <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => copyCode(m.member_code)} aria-label="Copy code">
+                    <Copy className="h-3 w-3" />
+                  </Button>
+                </div>
+              </div>
+              <Button asChild size="sm">
+                <Link to="/lender/members/$id" params={{ id: m.id }}>Open <ChevronRight className="ml-0.5 h-4 w-4" /></Link>
+              </Button>
+            </div>
+            <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+              <div><dt className="text-muted-foreground">Regular</dt><dd className="tabular-nums">{peso(Number(m.regular_amount))}</dd></div>
+              <div><dt className="text-muted-foreground">Total Paid</dt><dd className="tabular-nums">{peso(Number(m._totalPaid ?? 0))}</dd></div>
+              <div><dt className="text-muted-foreground">Loan Bal.</dt><dd className={cn("tabular-nums", Number(m._loanBalance) > 0 && "text-destructive font-medium")}>{peso(Number(m._loanBalance ?? 0))}</dd></div>
+            </dl>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop: simplified table */}
+      <div className="hidden overflow-x-auto rounded-lg border border-border bg-card shadow-sm sm:block">
+        <table className="w-full text-sm">
           <thead className="bg-secondary/50">
             <tr>
-              {["Member", "Code", "Contact", "Regular", "Status", "PIN", ""].map((h) => (
+              {["Name", "Code", "Regular", "Total Paid", "Loan Balance", ""].map((h) => (
                 <th key={h} className="border-b border-border px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td colSpan={7} className="px-3 py-8 text-center text-sm text-muted-foreground">Loading…</td></tr>}
+            {isLoading && <tr><td colSpan={6} className="px-3 py-8 text-center text-sm text-muted-foreground">Loading…</td></tr>}
             {!isLoading && rows.length === 0 && (
-              <tr><td colSpan={7} className="px-3 py-8 text-center text-sm text-muted-foreground">No members found.</td></tr>
+              <tr><td colSpan={6} className="px-3 py-8 text-center text-sm text-muted-foreground">No members found.</td></tr>
             )}
             {rows.map((m, i) => (
               <tr key={m.id} className={cn("border-b border-border last:border-0 hover:bg-muted/40", i % 2 && "bg-muted/20")}>
                 <td className="px-3 py-2 font-medium">{m.name}</td>
                 <td className="px-3 py-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <span className="font-mono text-xs">{m.member_code}</span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-6 px-2 text-xs"
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(m.member_code);
-                          toast.success("Member code copied");
-                        } catch {
-                          toast.error("Copy failed");
-                        }
-                      }}
-                    >
-                      <Copy className="mr-1 h-3 w-3" /> Copy
+                    <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => copyCode(m.member_code)} aria-label="Copy code">
+                      <Copy className="h-3 w-3" />
                     </Button>
                   </div>
                 </td>
-                <td className="px-3 py-2 text-muted-foreground">{m.contact ?? "—"}</td>
-                <td className="px-3 py-2 tabular-nums">{Number(m.regular_amount).toLocaleString()}</td>
-                <td className="px-3 py-2 capitalize">{m.status}</td>
-                <td className="px-3 py-2">
-                  <span className={cn("text-xs", m.pin_is_temporary ? "text-warning" : "text-muted-foreground")}>
-                    {m.pin_is_temporary ? "Temp 0000" : "Set"}
-                  </span>
-                </td>
+                <td className="px-3 py-2 tabular-nums">{peso(Number(m.regular_amount))}</td>
+                <td className="px-3 py-2 tabular-nums">{peso(Number(m._totalPaid ?? 0))}</td>
+                <td className={cn("px-3 py-2 tabular-nums", Number(m._loanBalance) > 0 && "text-destructive font-medium")}>{peso(Number(m._loanBalance ?? 0))}</td>
                 <td className="px-3 py-2 text-right">
                   <Link to="/lender/members/$id" params={{ id: m.id }} className="inline-flex items-center text-sm text-accent hover:underline">
                     Open <ChevronRight className="h-4 w-4" />
@@ -129,7 +148,7 @@ function AddMemberDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button><Plus className="mr-1 h-4 w-4" /> Add New Member</Button>
+        <Button size="sm" className="shrink-0"><Plus className="mr-1 h-4 w-4" /> Add Member</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Add New Member</DialogTitle></DialogHeader>
