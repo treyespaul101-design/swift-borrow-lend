@@ -757,3 +757,25 @@ function ConfirmDelete({ title, description, onConfirm, children }: { title: str
   );
 }
 
+function CycleDateSelect({
+  value, onChange, options, allowExisting,
+}: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; allowExisting?: string }) {
+  const inList = options.some((o) => o.value === value);
+  return (
+    <select
+      className="h-9 w-full rounded-md border border-input bg-card px-2 text-sm"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      required
+    >
+      {!inList && allowExisting && (
+        <option value={allowExisting}>{allowExisting} (existing)</option>
+      )}
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>{o.label}</option>
+      ))}
+    </select>
+  );
+}
+
+
