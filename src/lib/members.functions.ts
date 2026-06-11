@@ -34,16 +34,34 @@ export const getMyDashboard = createServerFn({ method: "POST" })
     return { member, contributions: contributions ?? [], loans: loans ?? [] };
   });
 
-// ---------- Admin listing ----------
+// ---------- Admin listing (with aggregates for mobile-friendly table) ----------
 export const listMembers = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
-    .from("members")
-    .select("id, member_code, name, contact, regular_amount, status, last_login, pin_is_temporary")
-    .order("name");
-  return data ?? [];
+  const [{ data: members }, { data: contributions }, { data: loans }, { data: pays }] = await Promise.all([
+    supabaseAdmin.from("members").select("id, member_code, name, contact, regular_amount, status, last_login, pin_is_temporary, starting_balance").order("name"),
+    supabaseAdmin.from("contributions").select("member_id, amount"),
+    supabaseAdmin.from("loans").select("id, member_id, principal"),
+    supabaseAdmin.from("loan_payments").select("loan_id, principal_paid"),
+  ]);
+  const paidByMember = new Map<string, number>();
+  for (const c of contributions ?? []) paidByMember.set(c.member_id, (paidByMember.get(c.member_id) ?? 0) + Number(c.amount || 0));
+  const paidByLoan = new Map<string, number>();
+  for (const p of pays ?? []) paidByLoan.set(p.loan_id, (paidByLoan.get(p.loan_id) ?? 0) + Number(p.principal_paid || 0));
+  const principalByMember = new Map<string, number>();
+  const principalPaidByMember = new Map<string, number>();
+  for (const l of loans ?? []) {
+    principalByMember.set(l.member_id, (principalByMember.get(l.member_id) ?? 0) + Number(l.principal || 0));
+    principalPaidByMember.set(l.member_id, (principalPaidByMember.get(l.member_id) ?? 0) + (paidByLoan.get(l.id) ?? 0));
+  }
+  return (members ?? []).map((m: any) => {
+    const totalPaid = paidByMember.get(m.id) ?? 0;
+    const principal = principalByMember.get(m.id) ?? 0;
+    const principalPaid = principalPaidByMember.get(m.id) ?? 0;
+    return { ...m, _totalPaid: totalPaid, _loanBalance: Math.max(0, principal - principalPaid) };
+  });
 });
+
 
 export const getAdminMember = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
