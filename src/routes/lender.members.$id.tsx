@@ -45,6 +45,7 @@ function MemberProfile() {
   // ----- derived totals -----
   const contribs = data.contributions as any[];
   const loans = data.loans as any[];
+  const referredOutsiders = ((data as any).referredOutsiders ?? []) as any[];
   const totalPaid = contribs.reduce((s, c) => s + Number(c.amount), 0);
   const expected = Number(m.starting_balance || 0);
   const balance = totalPaid - expected;
@@ -54,13 +55,18 @@ function MemberProfile() {
   const principalPaid = loans.reduce((s, l) => s + (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0), 0);
   const loanBalance = Math.max(0, principal - principalPaid);
   const interestPaid = loans.reduce((s, l) => s + (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0), 0);
-  const interestDue = loans
-    .filter((l) => l.status === "active")
-    .reduce((s, l) => {
-      const paid = (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
-      const rem = Math.max(0, Number(l.principal) - paid);
-      return s + rem * Number(l.monthly_interest_rate || 0.05);
-    }, 0);
+  const today = new Date();
+  let interestDue = 0; let advanceInterest = 0;
+  for (const l of loans) {
+    const ps = l.loan_payments ?? [];
+    const pp = ps.reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
+    const ip = ps.reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0);
+    const rem = Math.max(0, Number(l.principal) - pp);
+    const rate = Number(l.monthly_interest_rate || 0.05);
+    const accrued = monthsElapsed(l.loan_date, today) * rem * rate;
+    interestDue += Math.max(0, accrued - ip);
+    advanceInterest += Math.max(0, ip - accrued);
+  }
 
   return (
     <div className="space-y-6">
@@ -78,16 +84,76 @@ function MemberProfile() {
         <SummaryCard label="Pending Balance" value={peso(pending)} tone={pending > 0 ? "negative" : undefined} />
         <SummaryCard label="Loan Balance" value={peso(loanBalance)} tone={loanBalance > 0 ? "negative" : undefined} />
         <SummaryCard label="Interest Paid" value={peso(interestPaid)} tone="positive" />
-        <SummaryCard label="Interest Due (mo.)" value={peso(interestDue)} />
+        <SummaryCard label="Interest Due" value={peso(interestDue)} tone={interestDue > 0 ? "negative" : undefined} />
+        <SummaryCard label="Advance Interest" value={peso(advanceInterest)} tone={advanceInterest > 0 ? "positive" : undefined} />
         <SummaryCard label="Active Loans" value={String(loans.filter((l) => l.status === "active").length)} />
-        <SummaryCard label="Contributions" value={String(contribs.length)} />
       </section>
 
       <ContributionsSection memberId={id} rows={data.contributions} onChange={refresh} />
       <LoansSection memberId={id} loans={data.loans} onChange={refresh} />
+      <ReferredOutsidersSection rows={referredOutsiders} />
     </div>
   );
 }
+
+function ReferredOutsidersSection({ rows }: { rows: any[] }) {
+  if (!rows || rows.length === 0) return null;
+  const today = new Date();
+  return (
+    <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Referred Outsider Borrowers</h2>
+        <span className="text-xs uppercase tracking-wide text-muted-foreground">Admin only · {rows.length}</span>
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {rows.map((o) => {
+          const loans = (o.outsider_loans ?? []) as any[];
+          let bal = 0, intPaid = 0, intDue = 0; let nextDate: string | null = null; let activeStatus = "—";
+          for (const l of loans) {
+            const ps = l.outsider_loan_payments ?? [];
+            const pp = ps.reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
+            const ip = ps.reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0);
+            const rem = Math.max(0, Number(l.principal) - pp);
+            bal += rem; intPaid += ip;
+            if (l.status !== "paid" && rem > 0) {
+              activeStatus = l.status;
+              const me = monthsElapsed(l.loan_date, today);
+              const accrued = me * rem * Number(l.monthly_interest_rate || 0.05);
+              intDue += Math.max(0, accrued - ip);
+              const nd = nextInterestDate(l.loan_date, today);
+              if (!nextDate || nd < nextDate) nextDate = nd;
+            }
+          }
+          return (
+            <div key={o.id} className="rounded-lg border border-border bg-background p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="truncate font-medium">{o.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {o.contact ?? "—"} {o.relationship ? `· ${o.relationship}` : ""}
+                  </div>
+                </div>
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/lender/outsiders/$id" params={{ id: o.id }}>View</Link>
+                </Button>
+              </div>
+              <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                <div><dt className="text-muted-foreground">Balance</dt><dd className={cn("tabular-nums", bal > 0 && "text-destructive font-medium")}>{peso(bal)}</dd></div>
+                <div><dt className="text-muted-foreground">Int. Paid</dt><dd className="tabular-nums">{peso(intPaid)}</dd></div>
+                <div><dt className="text-muted-foreground">Int. Due</dt><dd className={cn("tabular-nums", intDue > 0 && "text-destructive font-medium")}>{peso(intDue)}</dd></div>
+              </dl>
+              <div className="mt-2 text-xs text-muted-foreground">
+                Status: <span className="capitalize text-foreground">{activeStatus}</span>
+                {nextDate && <> · Next interest: <span className="text-foreground">{formatDate(nextDate)}</span></>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 
 function SummaryCard({ label, value, tone }: { label: string; value: string; tone?: "positive" | "negative" }) {
   return (
