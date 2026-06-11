@@ -9,13 +9,16 @@ async function log(admin: string, action: string, memberId: string | null, notes
   await supabaseAdmin.from("activity_log").insert({ admin_username: admin, action, member_id: memberId, notes });
 }
 
-function monthsElapsed(loanDate: string, payDate: string) {
+// monthsElapsed kept for potential reuse; underscore-prefixed to avoid lint.
+function _monthsElapsed(loanDate: string, payDate: string) {
   const a = new Date(loanDate);
   const b = new Date(payDate);
   let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
   if (b.getDate() < a.getDate()) m -= 1;
   return Math.max(0, m);
 }
+void _monthsElapsed;
+
 
 function defaultFundCycleEnd(loanDate: string) {
   const d = new Date(loanDate);
