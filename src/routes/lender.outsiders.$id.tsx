@@ -270,13 +270,15 @@ function OutsiderLoanCard({ loan, onChange }: { loan: any; onChange: () => void 
         <Stat label="Interest This Month" value={peso(interestThisMonth)} />
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_160px_1fr_auto]">
+      <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_150px_150px_1fr_auto]">
         <Input type="date" value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} required />
-        <Input type="number" step="0.01" min={0.01} placeholder="Payment amount" value={pay.amount || ""} onChange={(e) => setPay({ ...pay, amount: Number(e.target.value) })} required />
+        <Input type="number" step="0.01" min={0} placeholder="Principal" value={pay.principal_paid || ""} onChange={(e) => setPay({ ...pay, principal_paid: Number(e.target.value) })} />
+        <Input type="number" step="0.01" min={0} placeholder="Interest" value={pay.interest_paid || ""} onChange={(e) => setPay({ ...pay, interest_paid: Number(e.target.value) })} />
         <Input placeholder="Notes (optional)" value={pay.notes} onChange={(e) => setPay({ ...pay, notes: e.target.value })} />
         <Button type="submit" size="sm" disabled={addP.isPending}><Plus className="mr-1 h-4 w-4" /> Pay</Button>
       </form>
-      <p className="mt-1 text-xs text-muted-foreground">Payment applies to interest first, then to principal.</p>
+      <p className="mt-1 text-xs text-muted-foreground">Enter principal and/or interest for this payment.</p>
+
 
       {payments.length > 0 && (
         <div className="mt-3 overflow-x-auto rounded border border-border">
