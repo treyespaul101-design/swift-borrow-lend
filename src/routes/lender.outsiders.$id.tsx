@@ -215,10 +215,10 @@ function OutsiderLoanCard({ loan, onChange }: { loan: any; onChange: () => void 
   const interestThisMonth = remaining * rate;
   const nextDate = nextInterestDate(loan.loan_date, today);
 
-  const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), amount: 0, notes: "" });
+  const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), principal_paid: 0, interest_paid: 0, notes: "" });
   const addP = useMutation({
-    mutationFn: () => addPay({ data: { outsider_loan_id: loan.id, date: pay.date, amount: Number(pay.amount), notes: pay.notes || null } }),
-    onSuccess: (res: any) => { setPay({ ...pay, amount: 0, notes: "" }); onChange(); toast.success(`Payment recorded · Interest ${peso(res?.applied_to_interest ?? 0)} · Principal ${peso(res?.applied_to_principal ?? 0)}`); },
+    mutationFn: () => addPay({ data: { outsider_loan_id: loan.id, date: pay.date, principal_paid: Number(pay.principal_paid) || 0, interest_paid: Number(pay.interest_paid) || 0, notes: pay.notes || null } }),
+    onSuccess: () => { setPay({ ...pay, principal_paid: 0, interest_paid: 0, notes: "" }); onChange(); toast.success("Payment recorded"); },
     onError: (e: any) => toast.error(e?.message ?? "Payment failed"),
   });
   const status = useMutation({
