@@ -385,6 +385,80 @@ export type Database = {
           },
         ]
       }
+      personal_loan_payments: {
+        Row: {
+          created_at: string
+          date: string
+          id: string
+          notes: string | null
+          personal_loan_id: string
+          principal_paid: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          id?: string
+          notes?: string | null
+          personal_loan_id: string
+          principal_paid?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          id?: string
+          notes?: string | null
+          personal_loan_id?: string
+          principal_paid?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_loan_payments_personal_loan_id_fkey"
+            columns: ["personal_loan_id"]
+            isOneToOne: false
+            referencedRelation: "personal_loans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      personal_loans: {
+        Row: {
+          borrower_name: string
+          created_at: string
+          id: string
+          loan_date: string
+          notes: string | null
+          principal: number
+          relationship: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          borrower_name: string
+          created_at?: string
+          id?: string
+          loan_date: string
+          notes?: string | null
+          principal?: number
+          relationship?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          borrower_name?: string
+          created_at?: string
+          id?: string
+          loan_date?: string
+          notes?: string | null
+          principal?: number
+          relationship?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
