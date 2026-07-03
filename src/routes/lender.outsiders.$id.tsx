@@ -215,10 +215,10 @@ function OutsiderLoanCard({ loan, onChange }: { loan: any; onChange: () => void 
   const interestThisMonth = remaining * rate;
   const nextDate = nextInterestDate(loan.loan_date, today);
 
-  const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), amount: 0, notes: "" });
+  const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), principal_paid: 0, interest_paid: 0, notes: "" });
   const addP = useMutation({
-    mutationFn: () => addPay({ data: { outsider_loan_id: loan.id, date: pay.date, amount: Number(pay.amount), notes: pay.notes || null } }),
-    onSuccess: (res: any) => { setPay({ ...pay, amount: 0, notes: "" }); onChange(); toast.success(`Payment recorded · Interest ${peso(res?.applied_to_interest ?? 0)} · Principal ${peso(res?.applied_to_principal ?? 0)}`); },
+    mutationFn: () => addPay({ data: { outsider_loan_id: loan.id, date: pay.date, principal_paid: Number(pay.principal_paid) || 0, interest_paid: Number(pay.interest_paid) || 0, notes: pay.notes || null } }),
+    onSuccess: () => { setPay({ ...pay, principal_paid: 0, interest_paid: 0, notes: "" }); onChange(); toast.success("Payment recorded"); },
     onError: (e: any) => toast.error(e?.message ?? "Payment failed"),
   });
   const status = useMutation({
@@ -270,13 +270,15 @@ function OutsiderLoanCard({ loan, onChange }: { loan: any; onChange: () => void 
         <Stat label="Interest This Month" value={peso(interestThisMonth)} />
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_160px_1fr_auto]">
+      <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_150px_150px_1fr_auto]">
         <Input type="date" value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} required />
-        <Input type="number" step="0.01" min={0.01} placeholder="Payment amount" value={pay.amount || ""} onChange={(e) => setPay({ ...pay, amount: Number(e.target.value) })} required />
+        <Input type="number" step="0.01" min={0} placeholder="Principal" value={pay.principal_paid || ""} onChange={(e) => setPay({ ...pay, principal_paid: Number(e.target.value) })} />
+        <Input type="number" step="0.01" min={0} placeholder="Interest" value={pay.interest_paid || ""} onChange={(e) => setPay({ ...pay, interest_paid: Number(e.target.value) })} />
         <Input placeholder="Notes (optional)" value={pay.notes} onChange={(e) => setPay({ ...pay, notes: e.target.value })} />
         <Button type="submit" size="sm" disabled={addP.isPending}><Plus className="mr-1 h-4 w-4" /> Pay</Button>
       </form>
-      <p className="mt-1 text-xs text-muted-foreground">Payment applies to interest first, then to principal.</p>
+      <p className="mt-1 text-xs text-muted-foreground">Enter principal and/or interest for this payment.</p>
+
 
       {payments.length > 0 && (
         <div className="mt-3 overflow-x-auto rounded border border-border">
