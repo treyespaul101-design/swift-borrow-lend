@@ -445,18 +445,16 @@ export const getBackupData = createServerFn({ method: "GET" }).handler(async () 
     }),
     outsiderLoans: outsiderLoans.map((x: any) => {
       const myP = outsiderPayments.filter((q: any) => q.outsider_loan_id === x.id);
-      const pp = myP.reduce((s: number, q: any) => s + Number(q.principal_paid || 0), 0);
-      const ip = myP.reduce((s: number, q: any) => s + Number(q.interest_paid || 0), 0);
-      const accrued = accruedFor(x.loan_date, Number(x.monthly_interest_rate || 0.05), Number(x.principal), pp);
+      const st = computeLoanState(x, myP, today);
       return {
         Outsider: (outsiderById.get(x.outsider_id) as any)?.name ?? "",
         Principal: Number(x.principal), "Loan Date": x.loan_date,
         "Fund Cycle End": x.fund_cycle_end ?? "", "Interest Rate": Number(x.monthly_interest_rate),
-        "Principal Paid": pp,
-        "Interest Paid": ip,
-        "Remaining Loan Balance": Math.max(0, Number(x.principal) - pp),
-        "Remaining Interest Due": Math.max(0, accrued - ip),
-        "Advance Interest Credit": Math.max(0, ip - accrued),
+        "Principal Paid": st.principalPaid,
+        "Interest Paid": st.interestPaid,
+        "Remaining Loan Balance": st.remaining,
+        "Remaining Interest Due": st.interestDue,
+        "Advance Interest Credit": st.advanceInterest,
         Status: x.status, Notes: x.notes ?? "",
       };
     }),
