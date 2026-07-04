@@ -59,14 +59,9 @@ function MemberProfile() {
   const today = new Date();
   let interestDue = 0; let advanceInterest = 0;
   for (const l of loans) {
-    const ps = l.loan_payments ?? [];
-    const pp = ps.reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
-    const ip = ps.reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0);
-    const rem = Math.max(0, Number(l.principal) - pp);
-    const rate = Number(l.monthly_interest_rate || 0.05);
-    const accrued = monthsElapsed(l.loan_date, today) * rem * rate;
-    interestDue += Math.max(0, accrued - ip);
-    advanceInterest += Math.max(0, ip - accrued);
+    const st = computeLoanState(l, l.loan_payments ?? [], today);
+    interestDue += st.interestDue;
+    advanceInterest += st.advanceInterest;
   }
 
   return (
