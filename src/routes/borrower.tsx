@@ -136,7 +136,51 @@ function MyDashboard() {
           })
         )}
       </Section>
+      <ReferredBorrowersSection rows={referredOutsiders} />
     </div>
+  );
+}
+
+function ReferredBorrowersSection({ rows }: { rows: any[] }) {
+  if (!rows || rows.length === 0) return null;
+  const items = rows.map((o) => {
+    const loans = (o.outsider_loans ?? []) as any[];
+    const principal = loans.reduce((s, l) => s + Number(l.principal || 0), 0);
+    const paid = loans.reduce(
+      (s, l) =>
+        s + (l.outsider_loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0),
+      0,
+    );
+    const remaining = Math.max(0, principal - paid);
+    const anyActive = loans.some((l) => l.status !== "paid" && Math.max(0, Number(l.principal) - (l.outsider_loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0)) > 0);
+    return { o, principal, remaining, status: anyActive ? "Active" : "Paid" };
+  });
+  return (
+    <Section title="Borrowers Under Your Name">
+      <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
+        <table className="w-full min-w-[520px] text-sm">
+          <thead className="bg-secondary/50">
+            <tr>
+              {["Borrower", "Relationship", "Original Loan", "Remaining Balance", "Status"].map((h, i) => (
+                <th key={h} className={cn("border-b border-border px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground", (i === 2 || i === 3) && "text-right")}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {items.map(({ o, principal, remaining, status }, ri) => (
+              <tr key={o.id} className={cn("border-b border-border last:border-0", ri % 2 && "bg-muted/30")}>
+                <td className="px-3 py-2 font-medium">{o.name}</td>
+                <td className="px-3 py-2 text-muted-foreground">{o.relationship ?? "—"}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{peso(principal)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{peso(remaining)}</td>
+                <td className="px-3 py-2"><StatusBadge status={status} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">Read-only summary of outsider borrowers you referred. Contact admin for details.</p>
+    </Section>
   );
 }
 
