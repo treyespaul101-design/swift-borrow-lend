@@ -487,9 +487,8 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
   const remaining = state.remaining;
   const interestDue = state.interestDue;
   const advanceInterestCredit = state.advanceInterest;
-  const me = monthsElapsed(loan.loan_date, today);
-  const accrued = me * remaining * rate;
   const interestThisMonth = remaining * rate;
+  void nextInterestDate; // legacy helper retained below
   const nextDate = nextInterestDate(loan.loan_date, today);
 
 
