@@ -12,6 +12,7 @@ import { peso, formatDate } from "@/lib/format";
 import { ArrowLeft, KeyRound, Trash2, Plus, Save, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cycleDateOptions, defaultCycleDate, isCycleDate } from "@/lib/contribution-dates";
+import { computeLoanState, nextInterestDate as sharedNextInterestDate } from "@/lib/loan-math";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
