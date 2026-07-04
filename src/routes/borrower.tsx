@@ -33,6 +33,7 @@ function MyDashboard() {
   const m: any = data.member;
   const contribs = data.contributions as any[];
   const loans = data.loans as any[];
+  const referredOutsiders = ((data as any).referredOutsiders ?? []) as any[];
 
   const totalPaid = contribs.reduce((s, c) => s + Number(c.amount), 0);
   const expected = Number(m.starting_balance || 0); // simple expected
