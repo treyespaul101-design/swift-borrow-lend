@@ -51,27 +51,23 @@ export const listOutsiders = createServerFn({ method: "GET" }).handler(async () 
     const arr = paysByLoan.get(p.outsider_loan_id) ?? [];
     arr.push(p); paysByLoan.set(p.outsider_loan_id, arr);
   }
+  const { computeLoanState, nextInterestDate } = await import("./loan-math");
   const today = new Date();
   return (borrowers ?? []).map((b: any) => {
     const myLoans = loansByB.get(b.id) ?? [];
-    let principal = 0, principalPaid = 0, intPaid = 0, accrued = 0, anyActive = false, nextDate: string | null = null;
+    let principal = 0, principalPaid = 0, intPaid = 0, intDue = 0, advance = 0;
+    let anyActive = false, nextDate: string | null = null;
     for (const l of myLoans) {
       principal += Number(l.principal);
       const ps = paysByLoan.get(l.id) ?? [];
-      const pp = ps.reduce((s: number, p: any) => s + Number(p.principal_paid || 0), 0);
-      const ip = ps.reduce((s: number, p: any) => s + Number(p.interest_paid || 0), 0);
-      principalPaid += pp; intPaid += ip;
-      const bal = Math.max(0, Number(l.principal) - pp);
-      if (l.status !== "paid" && bal > 0) {
+      const st = computeLoanState(l, ps, today);
+      principalPaid += st.principalPaid;
+      intPaid += st.interestPaid;
+      if (l.status !== "paid" && st.remaining > 0) {
         anyActive = true;
-        const rate = Number(l.monthly_interest_rate || 0.05);
-        const a = new Date(l.loan_date);
-        let me = (today.getFullYear() - a.getFullYear()) * 12 + (today.getMonth() - a.getMonth());
-        if (today.getDate() < a.getDate()) me -= 1;
-        me = Math.max(0, me);
-        accrued += me * bal * rate;
-        const nd = new Date(a); nd.setMonth(a.getMonth() + me + 1);
-        const ndStr = nd.toISOString().slice(0, 10);
+        intDue += st.interestDue;
+        advance += st.advanceInterest;
+        const ndStr = nextInterestDate(l.loan_date, today);
         if (!nextDate || ndStr < nextDate) nextDate = ndStr;
       }
     }
@@ -80,8 +76,8 @@ export const listOutsiders = createServerFn({ method: "GET" }).handler(async () 
       _principal: principal,
       _balance: Math.max(0, principal - principalPaid),
       _interestPaid: intPaid,
-      _interestDue: Math.max(0, accrued - intPaid),
-      _advanceInterest: Math.max(0, intPaid - accrued),
+      _interestDue: intDue,
+      _advanceInterest: advance,
       _loanCount: myLoans.length,
       _nextInterestDate: nextDate,
       _hasActive: anyActive,
