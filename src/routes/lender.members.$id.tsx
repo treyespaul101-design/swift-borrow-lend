@@ -113,7 +113,7 @@ function ReferredOutsidersSection({ rows }: { rows: any[] }) {
             if (l.status !== "paid" && st.remaining > 0) {
               activeStatus = l.status;
               intDue += st.interestDue;
-              const nd = sharedNextInterestDate(l.loan_date, today);
+              const nd = nextInterestDate(l.loan_date, today);
               if (!nextDate || nd < nextDate) nextDate = nd;
             }
           }
