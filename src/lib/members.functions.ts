@@ -393,13 +393,7 @@ export const getBackupData = createServerFn({ method: "GET" }).handler(async () 
   });
 
   const today = new Date();
-  function accruedFor(loanDate: string, rate: number, principal: number, principalPaid: number) {
-    const a = new Date(loanDate);
-    let me = (today.getFullYear() - a.getFullYear()) * 12 + (today.getMonth() - a.getMonth());
-    if (today.getDate() < a.getDate()) me -= 1;
-    me = Math.max(0, me);
-    return me * Math.max(0, principal - principalPaid) * rate;
-  }
+  const { computeLoanState } = await import("./loan-math");
 
   return {
     members: members.map((x: any) => ({
