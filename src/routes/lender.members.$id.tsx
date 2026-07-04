@@ -107,16 +107,13 @@ function ReferredOutsidersSection({ rows }: { rows: any[] }) {
           let bal = 0, intPaid = 0, intDue = 0; let nextDate: string | null = null; let activeStatus = "—";
           for (const l of loans) {
             const ps = l.outsider_loan_payments ?? [];
-            const pp = ps.reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
-            const ip = ps.reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0);
-            const rem = Math.max(0, Number(l.principal) - pp);
-            bal += rem; intPaid += ip;
-            if (l.status !== "paid" && rem > 0) {
+            const st = computeLoanState(l, ps, today);
+            bal += st.remaining;
+            intPaid += st.interestPaid;
+            if (l.status !== "paid" && st.remaining > 0) {
               activeStatus = l.status;
-              const me = monthsElapsed(l.loan_date, today);
-              const accrued = me * rem * Number(l.monthly_interest_rate || 0.05);
-              intDue += Math.max(0, accrued - ip);
-              const nd = nextInterestDate(l.loan_date, today);
+              intDue += st.interestDue;
+              const nd = sharedNextInterestDate(l.loan_date, today);
               if (!nextDate || nd < nextDate) nextDate = nd;
             }
           }
