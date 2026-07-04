@@ -257,6 +257,7 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   const activeLoans = loans.filter((x) => x.status !== "paid").length;
 
   const today = new Date();
+  const { computeLoanState } = await import("./loan-math");
 
   type Reminder = {
     name: string;
@@ -280,19 +281,14 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   for (const ln of loans) {
     if (ln.status === "paid") continue;
     const ps = paysByLoan.get(ln.id) ?? [];
-    const pPaid = ps.reduce((s, x: any) => s + Number(x.principal_paid || 0), 0);
-    const iPaid = ps.reduce((s, x: any) => s + Number(x.interest_paid || 0), 0);
-    const bal = Math.max(0, Number(ln.principal) - pPaid);
-    if (bal <= 0) continue;
-    const rate = Number(ln.monthly_interest_rate || 0.05);
-    const me = monthsElapsed(ln.loan_date, today);
-    const due = Math.max(0, me * bal * rate - iPaid);
+    const st = computeLoanState(ln, ps, today);
+    if (st.remaining <= 0) continue;
     const nm: any = memberById.get(ln.member_id);
     reminders.push({
       name: nm?.name ?? "—", type: "Member Borrower",
       principal: Number(ln.principal), loanDate: ln.loan_date,
       nextInterestDate: nextInterestDate(ln.loan_date, today),
-      interestDue: due, balance: bal, status: ln.status,
+      interestDue: st.interestDue, balance: st.remaining, status: ln.status,
     });
   }
   const opaysByLoan = new Map<string, any[]>();
@@ -305,21 +301,16 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   for (const ln of outsiderLoans) {
     if (ln.status === "paid") continue;
     const ps = opaysByLoan.get(ln.id) ?? [];
-    const pPaid = ps.reduce((s: number, x: any) => s + Number(x.principal_paid || 0), 0);
-    const iPaid = ps.reduce((s: number, x: any) => s + Number(x.interest_paid || 0), 0);
-    const bal = Math.max(0, Number(ln.principal) - pPaid);
-    if (bal <= 0) continue;
-    const rate = Number(ln.monthly_interest_rate || 0.05);
-    const me = monthsElapsed(ln.loan_date, today);
-    const due = Math.max(0, me * bal * rate - iPaid);
-    outsiderInterestDueTotal += due;
+    const st = computeLoanState(ln, ps, today);
+    if (st.remaining <= 0) continue;
+    outsiderInterestDueTotal += st.interestDue;
     const ob2: any = outsiderById.get(ln.outsider_id);
     reminders.push({
       name: ob2?.name ?? "—", type: "Outsider Borrower",
       referredBy: ob2?.referred_by_name ?? null,
       principal: Number(ln.principal), loanDate: ln.loan_date,
       nextInterestDate: nextInterestDate(ln.loan_date, today),
-      interestDue: due, balance: bal, status: ln.status,
+      interestDue: st.interestDue, balance: st.remaining, status: ln.status,
     });
   }
   reminders.sort((a, b) => a.nextInterestDate.localeCompare(b.nextInterestDate));
