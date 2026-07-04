@@ -23,15 +23,24 @@ export const getMyDashboard = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const id = data.memberId;
-    const [{ data: member }, { data: contributions }, { data: loans }] = await Promise.all([
+    const [{ data: member }, { data: contributions }, { data: loans }, { data: referredOutsiders }] = await Promise.all([
       supabaseAdmin.from("members").select("*").eq("id", id).eq("member_code", data.memberCode.toUpperCase()).maybeSingle(),
       supabaseAdmin.from("contributions").select("*").eq("member_id", id).order("date", { ascending: false }),
       supabaseAdmin.from("loans").select("*, loan_payments(*)").eq("member_id", id).order("loan_date", { ascending: false }),
+      supabaseAdmin
+        .from("outsider_borrowers")
+        .select("id, name, relationship, status, outsider_loans(id, principal, status, outsider_loan_payments(principal_paid))")
+        .eq("referred_by_member_id", id),
     ]);
     if (!member) throw new Error("Member not found");
     delete (member as any).pin_hash;
     delete (member as any).pin_salt;
-    return { member, contributions: contributions ?? [], loans: loans ?? [] };
+    return {
+      member,
+      contributions: contributions ?? [],
+      loans: loans ?? [],
+      referredOutsiders: referredOutsiders ?? [],
+    };
   });
 
 // ---------- Admin listing (with aggregates for mobile-friendly table) ----------
@@ -257,6 +266,7 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   const activeLoans = loans.filter((x) => x.status !== "paid").length;
 
   const today = new Date();
+  const { computeLoanState } = await import("./loan-math");
 
   type Reminder = {
     name: string;
@@ -280,19 +290,14 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   for (const ln of loans) {
     if (ln.status === "paid") continue;
     const ps = paysByLoan.get(ln.id) ?? [];
-    const pPaid = ps.reduce((s, x: any) => s + Number(x.principal_paid || 0), 0);
-    const iPaid = ps.reduce((s, x: any) => s + Number(x.interest_paid || 0), 0);
-    const bal = Math.max(0, Number(ln.principal) - pPaid);
-    if (bal <= 0) continue;
-    const rate = Number(ln.monthly_interest_rate || 0.05);
-    const me = monthsElapsed(ln.loan_date, today);
-    const due = Math.max(0, me * bal * rate - iPaid);
+    const st = computeLoanState(ln, ps, today);
+    if (st.remaining <= 0) continue;
     const nm: any = memberById.get(ln.member_id);
     reminders.push({
       name: nm?.name ?? "—", type: "Member Borrower",
       principal: Number(ln.principal), loanDate: ln.loan_date,
       nextInterestDate: nextInterestDate(ln.loan_date, today),
-      interestDue: due, balance: bal, status: ln.status,
+      interestDue: st.interestDue, balance: st.remaining, status: ln.status,
     });
   }
   const opaysByLoan = new Map<string, any[]>();
@@ -305,21 +310,16 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   for (const ln of outsiderLoans) {
     if (ln.status === "paid") continue;
     const ps = opaysByLoan.get(ln.id) ?? [];
-    const pPaid = ps.reduce((s: number, x: any) => s + Number(x.principal_paid || 0), 0);
-    const iPaid = ps.reduce((s: number, x: any) => s + Number(x.interest_paid || 0), 0);
-    const bal = Math.max(0, Number(ln.principal) - pPaid);
-    if (bal <= 0) continue;
-    const rate = Number(ln.monthly_interest_rate || 0.05);
-    const me = monthsElapsed(ln.loan_date, today);
-    const due = Math.max(0, me * bal * rate - iPaid);
-    outsiderInterestDueTotal += due;
+    const st = computeLoanState(ln, ps, today);
+    if (st.remaining <= 0) continue;
+    outsiderInterestDueTotal += st.interestDue;
     const ob2: any = outsiderById.get(ln.outsider_id);
     reminders.push({
       name: ob2?.name ?? "—", type: "Outsider Borrower",
       referredBy: ob2?.referred_by_name ?? null,
       principal: Number(ln.principal), loanDate: ln.loan_date,
       nextInterestDate: nextInterestDate(ln.loan_date, today),
-      interestDue: due, balance: bal, status: ln.status,
+      interestDue: st.interestDue, balance: st.remaining, status: ln.status,
     });
   }
   reminders.sort((a, b) => a.nextInterestDate.localeCompare(b.nextInterestDate));
@@ -402,13 +402,7 @@ export const getBackupData = createServerFn({ method: "GET" }).handler(async () 
   });
 
   const today = new Date();
-  function accruedFor(loanDate: string, rate: number, principal: number, principalPaid: number) {
-    const a = new Date(loanDate);
-    let me = (today.getFullYear() - a.getFullYear()) * 12 + (today.getMonth() - a.getMonth());
-    if (today.getDate() < a.getDate()) me -= 1;
-    me = Math.max(0, me);
-    return me * Math.max(0, principal - principalPaid) * rate;
-  }
+  const { computeLoanState } = await import("./loan-math");
 
   return {
     members: members.map((x: any) => ({
@@ -422,18 +416,16 @@ export const getBackupData = createServerFn({ method: "GET" }).handler(async () 
     })),
     loans: loans.map((x: any) => {
       const myP = payments.filter((q: any) => q.loan_id === x.id);
-      const pp = myP.reduce((s: number, q: any) => s + Number(q.principal_paid || 0), 0);
-      const ip = myP.reduce((s: number, q: any) => s + Number(q.interest_paid || 0), 0);
-      const accrued = accruedFor(x.loan_date, Number(x.monthly_interest_rate || 0.05), Number(x.principal), pp);
+      const st = computeLoanState(x, myP, today);
       return {
         Member: (memberById.get(x.member_id) as any)?.name ?? "", Code: (memberById.get(x.member_id) as any)?.member_code ?? "",
         Principal: Number(x.principal), "Loan Date": x.loan_date, "Fund Cycle End": x.fund_cycle_end ?? "",
         "Interest Rate": Number(x.monthly_interest_rate),
-        "Principal Paid": pp,
-        "Interest Paid": ip,
-        "Remaining Loan Balance": Math.max(0, Number(x.principal) - pp),
-        "Remaining Interest Due": Math.max(0, accrued - ip),
-        "Advance Interest Credit": Math.max(0, ip - accrued),
+        "Principal Paid": st.principalPaid,
+        "Interest Paid": st.interestPaid,
+        "Remaining Loan Balance": st.remaining,
+        "Remaining Interest Due": st.interestDue,
+        "Advance Interest Credit": st.advanceInterest,
         Status: x.status, Notes: x.notes ?? "",
       };
     }),
@@ -462,18 +454,16 @@ export const getBackupData = createServerFn({ method: "GET" }).handler(async () 
     }),
     outsiderLoans: outsiderLoans.map((x: any) => {
       const myP = outsiderPayments.filter((q: any) => q.outsider_loan_id === x.id);
-      const pp = myP.reduce((s: number, q: any) => s + Number(q.principal_paid || 0), 0);
-      const ip = myP.reduce((s: number, q: any) => s + Number(q.interest_paid || 0), 0);
-      const accrued = accruedFor(x.loan_date, Number(x.monthly_interest_rate || 0.05), Number(x.principal), pp);
+      const st = computeLoanState(x, myP, today);
       return {
         Outsider: (outsiderById.get(x.outsider_id) as any)?.name ?? "",
         Principal: Number(x.principal), "Loan Date": x.loan_date,
         "Fund Cycle End": x.fund_cycle_end ?? "", "Interest Rate": Number(x.monthly_interest_rate),
-        "Principal Paid": pp,
-        "Interest Paid": ip,
-        "Remaining Loan Balance": Math.max(0, Number(x.principal) - pp),
-        "Remaining Interest Due": Math.max(0, accrued - ip),
-        "Advance Interest Credit": Math.max(0, ip - accrued),
+        "Principal Paid": st.principalPaid,
+        "Interest Paid": st.interestPaid,
+        "Remaining Loan Balance": st.remaining,
+        "Remaining Interest Due": st.interestDue,
+        "Advance Interest Credit": st.advanceInterest,
         Status: x.status, Notes: x.notes ?? "",
       };
     }),

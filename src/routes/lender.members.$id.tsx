@@ -12,6 +12,7 @@ import { peso, formatDate } from "@/lib/format";
 import { ArrowLeft, KeyRound, Trash2, Plus, Save, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cycleDateOptions, defaultCycleDate, isCycleDate } from "@/lib/contribution-dates";
+import { computeLoanState } from "@/lib/loan-math";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -58,14 +59,9 @@ function MemberProfile() {
   const today = new Date();
   let interestDue = 0; let advanceInterest = 0;
   for (const l of loans) {
-    const ps = l.loan_payments ?? [];
-    const pp = ps.reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
-    const ip = ps.reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0);
-    const rem = Math.max(0, Number(l.principal) - pp);
-    const rate = Number(l.monthly_interest_rate || 0.05);
-    const accrued = monthsElapsed(l.loan_date, today) * rem * rate;
-    interestDue += Math.max(0, accrued - ip);
-    advanceInterest += Math.max(0, ip - accrued);
+    const st = computeLoanState(l, l.loan_payments ?? [], today);
+    interestDue += st.interestDue;
+    advanceInterest += st.advanceInterest;
   }
 
   return (
@@ -111,15 +107,12 @@ function ReferredOutsidersSection({ rows }: { rows: any[] }) {
           let bal = 0, intPaid = 0, intDue = 0; let nextDate: string | null = null; let activeStatus = "—";
           for (const l of loans) {
             const ps = l.outsider_loan_payments ?? [];
-            const pp = ps.reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
-            const ip = ps.reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0);
-            const rem = Math.max(0, Number(l.principal) - pp);
-            bal += rem; intPaid += ip;
-            if (l.status !== "paid" && rem > 0) {
+            const st = computeLoanState(l, ps, today);
+            bal += st.remaining;
+            intPaid += st.interestPaid;
+            if (l.status !== "paid" && st.remaining > 0) {
               activeStatus = l.status;
-              const me = monthsElapsed(l.loan_date, today);
-              const accrued = me * rem * Number(l.monthly_interest_rate || 0.05);
-              intDue += Math.max(0, accrued - ip);
+              intDue += st.interestDue;
               const nd = nextInterestDate(l.loan_date, today);
               if (!nextDate || nd < nextDate) nextDate = nd;
             }
@@ -486,15 +479,14 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
   const delPay = useServerFn(deleteLoanPayment);
 
   const payments = (loan.loan_payments ?? []).slice().sort((a: any, b: any) => String(a.date).localeCompare(String(b.date)));
-  const principalPaid = payments.reduce((s: number, p: any) => s + Number(p.principal_paid || 0), 0);
-  const intPaid = payments.reduce((s: number, p: any) => s + Number(p.interest_paid || 0), 0);
-  const remaining = Math.max(0, Number(loan.principal) - principalPaid);
   const today = new Date();
   const rate = Number(loan.monthly_interest_rate || 0.05);
-  const me = monthsElapsed(loan.loan_date, today);
-  const accrued = me * remaining * rate;
-  const interestDue = Math.max(0, accrued - intPaid);
-  const advanceInterestCredit = Math.max(0, intPaid - accrued);
+  const state = computeLoanState(loan, payments, today);
+  const principalPaid = state.principalPaid;
+  const intPaid = state.interestPaid;
+  const remaining = state.remaining;
+  const interestDue = state.interestDue;
+  const advanceInterestCredit = state.advanceInterest;
   const interestThisMonth = remaining * rate;
   const nextDate = nextInterestDate(loan.loan_date, today);
 
