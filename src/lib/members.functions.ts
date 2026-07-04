@@ -23,15 +23,24 @@ export const getMyDashboard = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const id = data.memberId;
-    const [{ data: member }, { data: contributions }, { data: loans }] = await Promise.all([
+    const [{ data: member }, { data: contributions }, { data: loans }, { data: referredOutsiders }] = await Promise.all([
       supabaseAdmin.from("members").select("*").eq("id", id).eq("member_code", data.memberCode.toUpperCase()).maybeSingle(),
       supabaseAdmin.from("contributions").select("*").eq("member_id", id).order("date", { ascending: false }),
       supabaseAdmin.from("loans").select("*, loan_payments(*)").eq("member_id", id).order("loan_date", { ascending: false }),
+      supabaseAdmin
+        .from("outsider_borrowers")
+        .select("id, name, relationship, status, outsider_loans(id, principal, status, outsider_loan_payments(principal_paid))")
+        .eq("referred_by_member_id", id),
     ]);
     if (!member) throw new Error("Member not found");
     delete (member as any).pin_hash;
     delete (member as any).pin_salt;
-    return { member, contributions: contributions ?? [], loans: loans ?? [] };
+    return {
+      member,
+      contributions: contributions ?? [],
+      loans: loans ?? [],
+      referredOutsiders: referredOutsiders ?? [],
+    };
   });
 
 // ---------- Admin listing (with aggregates for mobile-friendly table) ----------
