@@ -479,15 +479,16 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
   const delPay = useServerFn(deleteLoanPayment);
 
   const payments = (loan.loan_payments ?? []).slice().sort((a: any, b: any) => String(a.date).localeCompare(String(b.date)));
-  const principalPaid = payments.reduce((s: number, p: any) => s + Number(p.principal_paid || 0), 0);
-  const intPaid = payments.reduce((s: number, p: any) => s + Number(p.interest_paid || 0), 0);
-  const remaining = Math.max(0, Number(loan.principal) - principalPaid);
   const today = new Date();
   const rate = Number(loan.monthly_interest_rate || 0.05);
+  const state = computeLoanState(loan, payments, today);
+  const principalPaid = state.principalPaid;
+  const intPaid = state.interestPaid;
+  const remaining = state.remaining;
+  const interestDue = state.interestDue;
+  const advanceInterestCredit = state.advanceInterest;
   const me = monthsElapsed(loan.loan_date, today);
   const accrued = me * remaining * rate;
-  const interestDue = Math.max(0, accrued - intPaid);
-  const advanceInterestCredit = Math.max(0, intPaid - accrued);
   const interestThisMonth = remaining * rate;
   const nextDate = nextInterestDate(loan.loan_date, today);
 
