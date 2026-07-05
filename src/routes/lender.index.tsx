@@ -19,7 +19,7 @@ export const Route = createFileRoute("/lender/")({
   component: AdminOverview,
 });
 
-const PIE_COLORS = ["oklch(0.55 0.12 240)", "oklch(0.55 0.2 27)", "oklch(0.72 0.15 75)", "oklch(0.58 0.13 155)", "oklch(0.62 0.14 320)"];
+const PIE_COLORS = ["oklch(0.62 0.22 295)", "oklch(0.65 0.20 260)", "oklch(0.70 0.18 220)", "oklch(0.72 0.18 155)", "oklch(0.78 0.16 75)"];
 
 type ReminderFilter = "all" | "members" | "outsiders" | "personal";
 
