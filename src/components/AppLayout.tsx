@@ -76,30 +76,35 @@ export function AppLayout() {
     : [{ to: "/borrower", label: "My Account", icon: Users }];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <Link to={isAdmin ? "/lender" : "/borrower"} className="flex items-center gap-2">
-            <div className="grid h-8 w-8 place-items-center rounded-md bg-primary text-primary-foreground">
+    <div className="min-h-screen text-foreground">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-background/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+          <Link to={isAdmin ? "/lender" : "/borrower"} className="flex items-center gap-2.5">
+            <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-primary text-white shadow-glow">
               <Landmark className="h-4 w-4" />
             </div>
-            <span className="text-sm font-semibold tracking-tight">Sinking Fund</span>
+            <div className="flex flex-col leading-tight">
+              <span className="text-sm font-bold tracking-tight">Sinking Fund</span>
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Lend &amp; Borrow Hub</span>
+            </div>
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex">
             {nav.map((n) => {
               const active = pathname === n.to || (n.to !== "/lender" && pathname.startsWith(n.to));
+              const Icon = n.icon;
               return (
                 <Link
                   key={n.to}
                   to={n.to}
                   className={cn(
-                    "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                    "flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-all",
                     active
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                      ? "bg-gradient-primary text-white shadow-glow"
+                      : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
                   )}
                 >
+                  <Icon className="h-4 w-4" />
                   {n.label}
                 </Link>
               );
