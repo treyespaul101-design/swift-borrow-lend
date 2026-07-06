@@ -113,6 +113,40 @@
   --ring: oklch(0.65 0.22 285);
 }
 
+/* Light mode overrides — activated by adding class "light" on <html> */
+.light {
+  --background: oklch(0.99 0.005 275);
+  --foreground: oklch(0.18 0.03 275);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.03 275);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.03 275);
+  --primary: oklch(0.55 0.22 295);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.96 0.01 275);
+  --secondary-foreground: oklch(0.20 0.03 275);
+  --muted: oklch(0.95 0.01 275);
+  --muted-foreground: oklch(0.45 0.03 275);
+  --accent: oklch(0.58 0.20 260);
+  --accent-foreground: oklch(0.99 0 0);
+  --destructive: oklch(0.58 0.22 20);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.55 0.16 155);
+  --success-foreground: oklch(0.99 0 0);
+  --warning: oklch(0.72 0.16 75);
+  --warning-foreground: oklch(0.2 0.05 60);
+  --border: oklch(0.20 0.03 275 / 12%);
+  --input: oklch(0.20 0.03 275 / 14%);
+  --ring: oklch(0.55 0.22 295);
+  --gradient-surface: linear-gradient(160deg, oklch(1 0 0) 0%, oklch(0.97 0.01 275) 100%);
+  --gradient-app: radial-gradient(1200px 600px at 10% -10%, oklch(0.85 0.10 295 / 40%), transparent 60%),
+                  radial-gradient(1000px 500px at 110% 10%, oklch(0.85 0.09 250 / 35%), transparent 60%),
+                  oklch(0.98 0.005 275);
+  --shadow-glow: 0 20px 50px -22px oklch(0.55 0.22 295 / 35%);
+  --shadow-card: 0 10px 30px -18px oklch(0.20 0.05 275 / 25%);
+}
+.light body { color-scheme: light; }
+
 @utility bg-app {
   background: var(--gradient-app);
   background-attachment: fixed;

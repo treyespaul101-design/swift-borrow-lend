@@ -15,9 +15,18 @@ import { Route as BorrowerRouteImport } from './routes/borrower'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LenderIndexRouteImport } from './routes/lender.index'
+import { Route as LenderSettingsRouteImport } from './routes/lender.settings'
+import { Route as LenderReportsRouteImport } from './routes/lender.reports'
+import { Route as LenderRemindersRouteImport } from './routes/lender.reminders'
 import { Route as LenderPersonalRouteImport } from './routes/lender.personal'
+import { Route as LenderPaymentsRouteImport } from './routes/lender.payments'
+import { Route as LenderOverdueRouteImport } from './routes/lender.overdue'
 import { Route as LenderOutsidersRouteImport } from './routes/lender.outsiders'
 import { Route as LenderMembersRouteImport } from './routes/lender.members'
+import { Route as LenderLoansRouteImport } from './routes/lender.loans'
+import { Route as LenderContributionsRouteImport } from './routes/lender.contributions'
+import { Route as LenderBackupRouteImport } from './routes/lender.backup'
+import { Route as LenderActivityRouteImport } from './routes/lender.activity'
 import { Route as LenderPersonalIndexRouteImport } from './routes/lender.personal.index'
 import { Route as LenderOutsidersIndexRouteImport } from './routes/lender.outsiders.index'
 import { Route as LenderMembersIndexRouteImport } from './routes/lender.members.index'
@@ -55,9 +64,34 @@ const LenderIndexRoute = LenderIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LenderRoute,
 } as any)
+const LenderSettingsRoute = LenderSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => LenderRoute,
+} as any)
+const LenderReportsRoute = LenderReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => LenderRoute,
+} as any)
+const LenderRemindersRoute = LenderRemindersRouteImport.update({
+  id: '/reminders',
+  path: '/reminders',
+  getParentRoute: () => LenderRoute,
+} as any)
 const LenderPersonalRoute = LenderPersonalRouteImport.update({
   id: '/personal',
   path: '/personal',
+  getParentRoute: () => LenderRoute,
+} as any)
+const LenderPaymentsRoute = LenderPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => LenderRoute,
+} as any)
+const LenderOverdueRoute = LenderOverdueRouteImport.update({
+  id: '/overdue',
+  path: '/overdue',
   getParentRoute: () => LenderRoute,
 } as any)
 const LenderOutsidersRoute = LenderOutsidersRouteImport.update({
@@ -68,6 +102,26 @@ const LenderOutsidersRoute = LenderOutsidersRouteImport.update({
 const LenderMembersRoute = LenderMembersRouteImport.update({
   id: '/members',
   path: '/members',
+  getParentRoute: () => LenderRoute,
+} as any)
+const LenderLoansRoute = LenderLoansRouteImport.update({
+  id: '/loans',
+  path: '/loans',
+  getParentRoute: () => LenderRoute,
+} as any)
+const LenderContributionsRoute = LenderContributionsRouteImport.update({
+  id: '/contributions',
+  path: '/contributions',
+  getParentRoute: () => LenderRoute,
+} as any)
+const LenderBackupRoute = LenderBackupRouteImport.update({
+  id: '/backup',
+  path: '/backup',
+  getParentRoute: () => LenderRoute,
+} as any)
+const LenderActivityRoute = LenderActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
   getParentRoute: () => LenderRoute,
 } as any)
 const LenderPersonalIndexRoute = LenderPersonalIndexRouteImport.update({
@@ -107,9 +161,18 @@ export interface FileRoutesByFullPath {
   '/borrower': typeof BorrowerRoute
   '/lender': typeof LenderRouteWithChildren
   '/set-pin': typeof SetPinRoute
+  '/lender/activity': typeof LenderActivityRoute
+  '/lender/backup': typeof LenderBackupRoute
+  '/lender/contributions': typeof LenderContributionsRoute
+  '/lender/loans': typeof LenderLoansRoute
   '/lender/members': typeof LenderMembersRouteWithChildren
   '/lender/outsiders': typeof LenderOutsidersRouteWithChildren
+  '/lender/overdue': typeof LenderOverdueRoute
+  '/lender/payments': typeof LenderPaymentsRoute
   '/lender/personal': typeof LenderPersonalRouteWithChildren
+  '/lender/reminders': typeof LenderRemindersRoute
+  '/lender/reports': typeof LenderReportsRoute
+  '/lender/settings': typeof LenderSettingsRoute
   '/lender/': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
   '/lender/outsiders/$id': typeof LenderOutsidersIdRoute
@@ -123,6 +186,15 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/borrower': typeof BorrowerRoute
   '/set-pin': typeof SetPinRoute
+  '/lender/activity': typeof LenderActivityRoute
+  '/lender/backup': typeof LenderBackupRoute
+  '/lender/contributions': typeof LenderContributionsRoute
+  '/lender/loans': typeof LenderLoansRoute
+  '/lender/overdue': typeof LenderOverdueRoute
+  '/lender/payments': typeof LenderPaymentsRoute
+  '/lender/reminders': typeof LenderRemindersRoute
+  '/lender/reports': typeof LenderReportsRoute
+  '/lender/settings': typeof LenderSettingsRoute
   '/lender': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
   '/lender/outsiders/$id': typeof LenderOutsidersIdRoute
@@ -138,9 +210,18 @@ export interface FileRoutesById {
   '/borrower': typeof BorrowerRoute
   '/lender': typeof LenderRouteWithChildren
   '/set-pin': typeof SetPinRoute
+  '/lender/activity': typeof LenderActivityRoute
+  '/lender/backup': typeof LenderBackupRoute
+  '/lender/contributions': typeof LenderContributionsRoute
+  '/lender/loans': typeof LenderLoansRoute
   '/lender/members': typeof LenderMembersRouteWithChildren
   '/lender/outsiders': typeof LenderOutsidersRouteWithChildren
+  '/lender/overdue': typeof LenderOverdueRoute
+  '/lender/payments': typeof LenderPaymentsRoute
   '/lender/personal': typeof LenderPersonalRouteWithChildren
+  '/lender/reminders': typeof LenderRemindersRoute
+  '/lender/reports': typeof LenderReportsRoute
+  '/lender/settings': typeof LenderSettingsRoute
   '/lender/': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
   '/lender/outsiders/$id': typeof LenderOutsidersIdRoute
@@ -157,9 +238,18 @@ export interface FileRouteTypes {
     | '/borrower'
     | '/lender'
     | '/set-pin'
+    | '/lender/activity'
+    | '/lender/backup'
+    | '/lender/contributions'
+    | '/lender/loans'
     | '/lender/members'
     | '/lender/outsiders'
+    | '/lender/overdue'
+    | '/lender/payments'
     | '/lender/personal'
+    | '/lender/reminders'
+    | '/lender/reports'
+    | '/lender/settings'
     | '/lender/'
     | '/lender/members/$id'
     | '/lender/outsiders/$id'
@@ -173,6 +263,15 @@ export interface FileRouteTypes {
     | '/auth'
     | '/borrower'
     | '/set-pin'
+    | '/lender/activity'
+    | '/lender/backup'
+    | '/lender/contributions'
+    | '/lender/loans'
+    | '/lender/overdue'
+    | '/lender/payments'
+    | '/lender/reminders'
+    | '/lender/reports'
+    | '/lender/settings'
     | '/lender'
     | '/lender/members/$id'
     | '/lender/outsiders/$id'
@@ -187,9 +286,18 @@ export interface FileRouteTypes {
     | '/borrower'
     | '/lender'
     | '/set-pin'
+    | '/lender/activity'
+    | '/lender/backup'
+    | '/lender/contributions'
+    | '/lender/loans'
     | '/lender/members'
     | '/lender/outsiders'
+    | '/lender/overdue'
+    | '/lender/payments'
     | '/lender/personal'
+    | '/lender/reminders'
+    | '/lender/reports'
+    | '/lender/settings'
     | '/lender/'
     | '/lender/members/$id'
     | '/lender/outsiders/$id'
@@ -251,11 +359,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LenderIndexRouteImport
       parentRoute: typeof LenderRoute
     }
+    '/lender/settings': {
+      id: '/lender/settings'
+      path: '/settings'
+      fullPath: '/lender/settings'
+      preLoaderRoute: typeof LenderSettingsRouteImport
+      parentRoute: typeof LenderRoute
+    }
+    '/lender/reports': {
+      id: '/lender/reports'
+      path: '/reports'
+      fullPath: '/lender/reports'
+      preLoaderRoute: typeof LenderReportsRouteImport
+      parentRoute: typeof LenderRoute
+    }
+    '/lender/reminders': {
+      id: '/lender/reminders'
+      path: '/reminders'
+      fullPath: '/lender/reminders'
+      preLoaderRoute: typeof LenderRemindersRouteImport
+      parentRoute: typeof LenderRoute
+    }
     '/lender/personal': {
       id: '/lender/personal'
       path: '/personal'
       fullPath: '/lender/personal'
       preLoaderRoute: typeof LenderPersonalRouteImport
+      parentRoute: typeof LenderRoute
+    }
+    '/lender/payments': {
+      id: '/lender/payments'
+      path: '/payments'
+      fullPath: '/lender/payments'
+      preLoaderRoute: typeof LenderPaymentsRouteImport
+      parentRoute: typeof LenderRoute
+    }
+    '/lender/overdue': {
+      id: '/lender/overdue'
+      path: '/overdue'
+      fullPath: '/lender/overdue'
+      preLoaderRoute: typeof LenderOverdueRouteImport
       parentRoute: typeof LenderRoute
     }
     '/lender/outsiders': {
@@ -270,6 +413,34 @@ declare module '@tanstack/react-router' {
       path: '/members'
       fullPath: '/lender/members'
       preLoaderRoute: typeof LenderMembersRouteImport
+      parentRoute: typeof LenderRoute
+    }
+    '/lender/loans': {
+      id: '/lender/loans'
+      path: '/loans'
+      fullPath: '/lender/loans'
+      preLoaderRoute: typeof LenderLoansRouteImport
+      parentRoute: typeof LenderRoute
+    }
+    '/lender/contributions': {
+      id: '/lender/contributions'
+      path: '/contributions'
+      fullPath: '/lender/contributions'
+      preLoaderRoute: typeof LenderContributionsRouteImport
+      parentRoute: typeof LenderRoute
+    }
+    '/lender/backup': {
+      id: '/lender/backup'
+      path: '/backup'
+      fullPath: '/lender/backup'
+      preLoaderRoute: typeof LenderBackupRouteImport
+      parentRoute: typeof LenderRoute
+    }
+    '/lender/activity': {
+      id: '/lender/activity'
+      path: '/activity'
+      fullPath: '/lender/activity'
+      preLoaderRoute: typeof LenderActivityRouteImport
       parentRoute: typeof LenderRoute
     }
     '/lender/personal/': {
@@ -360,16 +531,34 @@ const LenderPersonalRouteWithChildren = LenderPersonalRoute._addFileChildren(
 )
 
 interface LenderRouteChildren {
+  LenderActivityRoute: typeof LenderActivityRoute
+  LenderBackupRoute: typeof LenderBackupRoute
+  LenderContributionsRoute: typeof LenderContributionsRoute
+  LenderLoansRoute: typeof LenderLoansRoute
   LenderMembersRoute: typeof LenderMembersRouteWithChildren
   LenderOutsidersRoute: typeof LenderOutsidersRouteWithChildren
+  LenderOverdueRoute: typeof LenderOverdueRoute
+  LenderPaymentsRoute: typeof LenderPaymentsRoute
   LenderPersonalRoute: typeof LenderPersonalRouteWithChildren
+  LenderRemindersRoute: typeof LenderRemindersRoute
+  LenderReportsRoute: typeof LenderReportsRoute
+  LenderSettingsRoute: typeof LenderSettingsRoute
   LenderIndexRoute: typeof LenderIndexRoute
 }
 
 const LenderRouteChildren: LenderRouteChildren = {
+  LenderActivityRoute: LenderActivityRoute,
+  LenderBackupRoute: LenderBackupRoute,
+  LenderContributionsRoute: LenderContributionsRoute,
+  LenderLoansRoute: LenderLoansRoute,
   LenderMembersRoute: LenderMembersRouteWithChildren,
   LenderOutsidersRoute: LenderOutsidersRouteWithChildren,
+  LenderOverdueRoute: LenderOverdueRoute,
+  LenderPaymentsRoute: LenderPaymentsRoute,
   LenderPersonalRoute: LenderPersonalRouteWithChildren,
+  LenderRemindersRoute: LenderRemindersRoute,
+  LenderReportsRoute: LenderReportsRoute,
+  LenderSettingsRoute: LenderSettingsRoute,
   LenderIndexRoute: LenderIndexRoute,
 }
 
