@@ -15,6 +15,7 @@ import { Route as BorrowerRouteImport } from './routes/borrower'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LenderIndexRouteImport } from './routes/lender.index'
+import { Route as LenderRemindersRouteImport } from './routes/lender.reminders'
 import { Route as LenderPersonalRouteImport } from './routes/lender.personal'
 import { Route as LenderPaymentsRouteImport } from './routes/lender.payments'
 import { Route as LenderOutsidersRouteImport } from './routes/lender.outsiders'
@@ -56,6 +57,11 @@ const IndexRoute = IndexRouteImport.update({
 const LenderIndexRoute = LenderIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => LenderRoute,
+} as any)
+const LenderRemindersRoute = LenderRemindersRouteImport.update({
+  id: '/reminders',
+  path: '/reminders',
   getParentRoute: () => LenderRoute,
 } as any)
 const LenderPersonalRoute = LenderPersonalRouteImport.update({
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/lender/outsiders': typeof LenderOutsidersRouteWithChildren
   '/lender/payments': typeof LenderPaymentsRoute
   '/lender/personal': typeof LenderPersonalRouteWithChildren
+  '/lender/reminders': typeof LenderRemindersRoute
   '/lender/': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
   '/lender/outsiders/$id': typeof LenderOutsidersIdRoute
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/lender/contributions': typeof LenderContributionsRoute
   '/lender/loans': typeof LenderLoansRoute
   '/lender/payments': typeof LenderPaymentsRoute
+  '/lender/reminders': typeof LenderRemindersRoute
   '/lender': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
   '/lender/outsiders/$id': typeof LenderOutsidersIdRoute
@@ -168,6 +176,7 @@ export interface FileRoutesById {
   '/lender/outsiders': typeof LenderOutsidersRouteWithChildren
   '/lender/payments': typeof LenderPaymentsRoute
   '/lender/personal': typeof LenderPersonalRouteWithChildren
+  '/lender/reminders': typeof LenderRemindersRoute
   '/lender/': typeof LenderIndexRoute
   '/lender/members/$id': typeof LenderMembersIdRoute
   '/lender/outsiders/$id': typeof LenderOutsidersIdRoute
@@ -190,6 +199,7 @@ export interface FileRouteTypes {
     | '/lender/outsiders'
     | '/lender/payments'
     | '/lender/personal'
+    | '/lender/reminders'
     | '/lender/'
     | '/lender/members/$id'
     | '/lender/outsiders/$id'
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/lender/contributions'
     | '/lender/loans'
     | '/lender/payments'
+    | '/lender/reminders'
     | '/lender'
     | '/lender/members/$id'
     | '/lender/outsiders/$id'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/lender/outsiders'
     | '/lender/payments'
     | '/lender/personal'
+    | '/lender/reminders'
     | '/lender/'
     | '/lender/members/$id'
     | '/lender/outsiders/$id'
@@ -285,6 +297,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/lender/'
       preLoaderRoute: typeof LenderIndexRouteImport
+      parentRoute: typeof LenderRoute
+    }
+    '/lender/reminders': {
+      id: '/lender/reminders'
+      path: '/reminders'
+      fullPath: '/lender/reminders'
+      preLoaderRoute: typeof LenderRemindersRouteImport
       parentRoute: typeof LenderRoute
     }
     '/lender/personal': {
@@ -423,6 +442,7 @@ interface LenderRouteChildren {
   LenderOutsidersRoute: typeof LenderOutsidersRouteWithChildren
   LenderPaymentsRoute: typeof LenderPaymentsRoute
   LenderPersonalRoute: typeof LenderPersonalRouteWithChildren
+  LenderRemindersRoute: typeof LenderRemindersRoute
   LenderIndexRoute: typeof LenderIndexRoute
 }
 
@@ -433,6 +453,7 @@ const LenderRouteChildren: LenderRouteChildren = {
   LenderOutsidersRoute: LenderOutsidersRouteWithChildren,
   LenderPaymentsRoute: LenderPaymentsRoute,
   LenderPersonalRoute: LenderPersonalRouteWithChildren,
+  LenderRemindersRoute: LenderRemindersRoute,
   LenderIndexRoute: LenderIndexRoute,
 }
 
