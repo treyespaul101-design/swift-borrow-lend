@@ -1,0 +1,14 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { Wallet } from "lucide-react";
+
+export const Route = createFileRoute("/lender/contributions")({
+  head: () => ({ meta: [{ title: "Contributions — Admin" }] }),
+  component: () => (
+    <PlaceholderPage
+      title="Contributions"
+      description="Contribution management lives inside each member profile today. A dedicated global view is on the roadmap."
+      icon={Wallet}
+    />
+  ),
+});
