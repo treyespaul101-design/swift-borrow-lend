@@ -18,6 +18,7 @@ import { Route as LenderIndexRouteImport } from './routes/lender.index'
 import { Route as LenderRemindersRouteImport } from './routes/lender.reminders'
 import { Route as LenderPersonalRouteImport } from './routes/lender.personal'
 import { Route as LenderPaymentsRouteImport } from './routes/lender.payments'
+import { Route as LenderOverdueRouteImport } from './routes/lender.overdue'
 import { Route as LenderOutsidersRouteImport } from './routes/lender.outsiders'
 import { Route as LenderMembersRouteImport } from './routes/lender.members'
 import { Route as LenderLoansRouteImport } from './routes/lender.loans'
@@ -72,6 +73,11 @@ const LenderPersonalRoute = LenderPersonalRouteImport.update({
 const LenderPaymentsRoute = LenderPaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
+  getParentRoute: () => LenderRoute,
+} as any)
+const LenderOverdueRoute = LenderOverdueRouteImport.update({
+  id: '/overdue',
+  path: '/overdue',
   getParentRoute: () => LenderRoute,
 } as any)
 const LenderOutsidersRoute = LenderOutsidersRouteImport.update({
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/lender/loans': typeof LenderLoansRoute
   '/lender/members': typeof LenderMembersRouteWithChildren
   '/lender/outsiders': typeof LenderOutsidersRouteWithChildren
+  '/lender/overdue': typeof LenderOverdueRoute
   '/lender/payments': typeof LenderPaymentsRoute
   '/lender/personal': typeof LenderPersonalRouteWithChildren
   '/lender/reminders': typeof LenderRemindersRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/set-pin': typeof SetPinRoute
   '/lender/contributions': typeof LenderContributionsRoute
   '/lender/loans': typeof LenderLoansRoute
+  '/lender/overdue': typeof LenderOverdueRoute
   '/lender/payments': typeof LenderPaymentsRoute
   '/lender/reminders': typeof LenderRemindersRoute
   '/lender': typeof LenderIndexRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/lender/loans': typeof LenderLoansRoute
   '/lender/members': typeof LenderMembersRouteWithChildren
   '/lender/outsiders': typeof LenderOutsidersRouteWithChildren
+  '/lender/overdue': typeof LenderOverdueRoute
   '/lender/payments': typeof LenderPaymentsRoute
   '/lender/personal': typeof LenderPersonalRouteWithChildren
   '/lender/reminders': typeof LenderRemindersRoute
@@ -197,6 +206,7 @@ export interface FileRouteTypes {
     | '/lender/loans'
     | '/lender/members'
     | '/lender/outsiders'
+    | '/lender/overdue'
     | '/lender/payments'
     | '/lender/personal'
     | '/lender/reminders'
@@ -215,6 +225,7 @@ export interface FileRouteTypes {
     | '/set-pin'
     | '/lender/contributions'
     | '/lender/loans'
+    | '/lender/overdue'
     | '/lender/payments'
     | '/lender/reminders'
     | '/lender'
@@ -235,6 +246,7 @@ export interface FileRouteTypes {
     | '/lender/loans'
     | '/lender/members'
     | '/lender/outsiders'
+    | '/lender/overdue'
     | '/lender/payments'
     | '/lender/personal'
     | '/lender/reminders'
@@ -318,6 +330,13 @@ declare module '@tanstack/react-router' {
       path: '/payments'
       fullPath: '/lender/payments'
       preLoaderRoute: typeof LenderPaymentsRouteImport
+      parentRoute: typeof LenderRoute
+    }
+    '/lender/overdue': {
+      id: '/lender/overdue'
+      path: '/overdue'
+      fullPath: '/lender/overdue'
+      preLoaderRoute: typeof LenderOverdueRouteImport
       parentRoute: typeof LenderRoute
     }
     '/lender/outsiders': {
@@ -440,6 +459,7 @@ interface LenderRouteChildren {
   LenderLoansRoute: typeof LenderLoansRoute
   LenderMembersRoute: typeof LenderMembersRouteWithChildren
   LenderOutsidersRoute: typeof LenderOutsidersRouteWithChildren
+  LenderOverdueRoute: typeof LenderOverdueRoute
   LenderPaymentsRoute: typeof LenderPaymentsRoute
   LenderPersonalRoute: typeof LenderPersonalRouteWithChildren
   LenderRemindersRoute: typeof LenderRemindersRoute
@@ -451,6 +471,7 @@ const LenderRouteChildren: LenderRouteChildren = {
   LenderLoansRoute: LenderLoansRoute,
   LenderMembersRoute: LenderMembersRouteWithChildren,
   LenderOutsidersRoute: LenderOutsidersRouteWithChildren,
+  LenderOverdueRoute: LenderOverdueRoute,
   LenderPaymentsRoute: LenderPaymentsRoute,
   LenderPersonalRoute: LenderPersonalRouteWithChildren,
   LenderRemindersRoute: LenderRemindersRoute,
