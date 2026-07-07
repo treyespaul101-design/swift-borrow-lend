@@ -256,8 +256,8 @@ export function AppLayout() {
             </div>
 
             <NotificationsBell />
-            <ThemeMenu mode={mode} setMode={setMode} />
-            <AdminMenu username={user.username ?? "Admin"} onSignOut={signOut} setMode={setMode} mode={mode} />
+            <ThemeToggle mode={mode} toggle={toggle} />
+            <UtilityMenu onSignOut={signOut} />
           </div>
         </header>
 
