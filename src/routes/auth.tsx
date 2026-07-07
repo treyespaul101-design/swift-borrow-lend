@@ -1,12 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Landmark, ShieldCheck, User } from "lucide-react";
+import { Landmark, ShieldCheck, User, Sun, Moon } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { lookupMemberAccess } from "@/lib/auth.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/lib/theme";
 import { setAdminAccess, setMemberAccess } from "@/lib/use-auth";
 
 export const Route = createFileRoute("/auth")({
