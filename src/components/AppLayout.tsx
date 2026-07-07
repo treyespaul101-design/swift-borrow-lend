@@ -2,8 +2,8 @@ import { Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-route
 import {
   Landmark, Users, LogOut, Menu, X, LayoutDashboard, UserPlus2, Heart,
   Wallet, HandCoins, Receipt, BellRing, AlertTriangle, BarChart3,
-  Settings, FileSpreadsheet, History, Search, Bell, ChevronDown,
-  PanelLeftClose, PanelLeftOpen, Sun, Moon, Laptop, User as UserIcon,
+  FileSpreadsheet, History, Search, Bell,
+  PanelLeftClose, PanelLeftOpen, Sun, Moon, MoreVertical,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -11,14 +11,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { useCurrentUser, useSignOut } from "@/lib/use-auth";
-import { useTheme, type ThemeMode } from "@/lib/theme";
+import { useTheme } from "@/lib/theme";
 import { listMembers } from "@/lib/members.functions";
 import { listOutsiders } from "@/lib/outsiders.functions";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub,
-  DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
+  DropdownMenuLabel, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
 type NavItem = { to: string; label: string; icon: any };
