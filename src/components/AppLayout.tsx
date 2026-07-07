@@ -29,7 +29,7 @@ export function AppLayout() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const { mode, setMode } = useTheme();
+  const { mode, toggle } = useTheme();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
