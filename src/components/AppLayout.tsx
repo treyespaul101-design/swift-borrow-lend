@@ -89,7 +89,7 @@ export function AppLayout() {
               </div>
             </Link>
             <div className="flex items-center gap-3">
-              <ThemeMenu mode={mode} setMode={setMode} />
+              <ThemeToggle mode={mode} toggle={toggle} />
               <span className="hidden text-xs text-muted-foreground sm:inline">Member · {user.memberCode}</span>
               <button onClick={signOut} className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-white/5 hover:text-foreground">
                 <LogOut className="h-4 w-4" /> Sign out
