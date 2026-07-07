@@ -2,8 +2,8 @@ import { Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-route
 import {
   Landmark, Users, LogOut, Menu, X, LayoutDashboard, UserPlus2, Heart,
   Wallet, HandCoins, Receipt, BellRing, AlertTriangle, BarChart3,
-  Settings, FileSpreadsheet, History, Search, Bell, ChevronDown,
-  PanelLeftClose, PanelLeftOpen, Sun, Moon, Laptop, User as UserIcon,
+  FileSpreadsheet, History, Search, Bell,
+  PanelLeftClose, PanelLeftOpen, Sun, Moon, MoreVertical,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -11,14 +11,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { useCurrentUser, useSignOut } from "@/lib/use-auth";
-import { useTheme, type ThemeMode } from "@/lib/theme";
+import { useTheme } from "@/lib/theme";
 import { listMembers } from "@/lib/members.functions";
 import { listOutsiders } from "@/lib/outsiders.functions";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub,
-  DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
+  DropdownMenuLabel, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
 type NavItem = { to: string; label: string; icon: any };
@@ -31,7 +29,7 @@ export function AppLayout() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const { mode, setMode } = useTheme();
+  const { mode, toggle } = useTheme();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -91,7 +89,7 @@ export function AppLayout() {
               </div>
             </Link>
             <div className="flex items-center gap-3">
-              <ThemeMenu mode={mode} setMode={setMode} />
+              <ThemeToggle mode={mode} toggle={toggle} />
               <span className="hidden text-xs text-muted-foreground sm:inline">Member · {user.memberCode}</span>
               <button onClick={signOut} className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-white/5 hover:text-foreground">
                 <LogOut className="h-4 w-4" /> Sign out
@@ -130,7 +128,6 @@ export function AppLayout() {
     {
       label: "System",
       items: [
-        { to: "/lender/settings", label: "Settings", icon: Settings },
         { to: "/lender/backup", label: "Backup (Excel)", icon: FileSpreadsheet },
         { to: "/lender/activity", label: "Activity Logs", icon: History },
       ],
@@ -259,8 +256,8 @@ export function AppLayout() {
             </div>
 
             <NotificationsBell />
-            <ThemeMenu mode={mode} setMode={setMode} />
-            <AdminMenu username={user.username ?? "Admin"} onSignOut={signOut} setMode={setMode} mode={mode} />
+            <ThemeToggle mode={mode} toggle={toggle} />
+            <UtilityMenu onSignOut={signOut} />
           </div>
         </header>
 
@@ -278,32 +275,19 @@ export function AppLayout() {
 
 /* -------------------- Sub-components -------------------- */
 
-function ThemeMenu({ mode, setMode }: { mode: ThemeMode; setMode: (m: ThemeMode) => void }) {
-  const Icon = mode === "light" ? Sun : mode === "dark" ? Moon : Laptop;
+function ThemeToggle({ mode, toggle }: { mode: "light" | "dark"; toggle: () => void }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          className="hidden rounded-xl border border-border bg-muted/40 p-2.5 text-muted-foreground hover:text-foreground sm:inline-flex"
-          aria-label="Theme"
-        >
-          <Icon className="h-4 w-4" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Theme</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={mode} onValueChange={(v) => setMode(v as ThemeMode)}>
-          <DropdownMenuRadioItem value="light"><Sun className="mr-2 h-4 w-4" /> Light</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="dark"><Moon className="mr-2 h-4 w-4" /> Dark</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="system"><Laptop className="mr-2 h-4 w-4" /> System</DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <button
+      onClick={toggle}
+      aria-label="Toggle theme"
+      className="hidden rounded-xl border border-border bg-muted/40 p-2.5 text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+    >
+      {mode === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+    </button>
   );
 }
 
 function NotificationsBell() {
-  // Uses recent activity — light client-side derivation from members/outsiders.
   const membersFn = useServerFn(listMembers);
   const outsidersFn = useServerFn(listOutsiders);
   const { data: members = [] } = useQuery<any[]>({ queryKey: ["members"], queryFn: () => membersFn() as any });
@@ -357,39 +341,24 @@ function NotificationsBell() {
   );
 }
 
-function AdminMenu({
-  username, onSignOut, mode, setMode,
-}: { username: string; onSignOut: () => void; mode: ThemeMode; setMode: (m: ThemeMode) => void }) {
+function UtilityMenu({ onSignOut }: { onSignOut: () => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="hidden items-center gap-2 rounded-xl border border-border bg-muted/40 py-1.5 pl-1.5 pr-3 text-foreground hover:bg-muted sm:flex">
-          <div className="grid h-7 w-7 place-items-center rounded-full bg-gradient-primary text-xs font-bold text-white">
-            {(username[0] ?? "A").toUpperCase()}
-          </div>
-          <span className="text-sm font-medium">{username}</span>
-          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+        <button
+          aria-label="More"
+          className="inline-flex rounded-xl border border-border bg-muted/40 p-2.5 text-muted-foreground hover:text-foreground"
+        >
+          <MoreVertical className="h-4 w-4" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>Signed in as {username}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild><Link to="/lender/settings"><UserIcon className="mr-2 h-4 w-4" /> Profile</Link></DropdownMenuItem>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            {mode === "light" ? <Sun className="mr-2 h-4 w-4" /> : mode === "dark" ? <Moon className="mr-2 h-4 w-4" /> : <Laptop className="mr-2 h-4 w-4" />}
-            Theme
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuRadioGroup value={mode} onValueChange={(v) => setMode(v as ThemeMode)}>
-              <DropdownMenuRadioItem value="light"><Sun className="mr-2 h-4 w-4" /> Light</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="dark"><Moon className="mr-2 h-4 w-4" /> Dark</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="system"><Laptop className="mr-2 h-4 w-4" /> System</DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuItem asChild><Link to="/lender/reminders"><Bell className="mr-2 h-4 w-4" /> Notifications</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild><Link to="/lender/settings"><Settings className="mr-2 h-4 w-4" /> Settings</Link></DropdownMenuItem>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuItem asChild>
+          <Link to="/lender/reminders"><Bell className="mr-2 h-4 w-4" /> Notifications</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/lender/backup"><FileSpreadsheet className="mr-2 h-4 w-4" /> Backup</Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onSignOut}><LogOut className="mr-2 h-4 w-4" /> Sign out</DropdownMenuItem>
       </DropdownMenuContent>

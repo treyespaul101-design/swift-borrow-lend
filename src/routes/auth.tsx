@@ -1,12 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Landmark, ShieldCheck, User } from "lucide-react";
+import { Landmark, ShieldCheck, User, Sun, Moon } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { lookupMemberAccess } from "@/lib/auth.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/lib/theme";
 import { setAdminAccess, setMemberAccess } from "@/lib/use-auth";
 
 export const Route = createFileRoute("/auth")({
@@ -23,10 +24,18 @@ type Tab = "member" | "admin";
 
 function AuthPage() {
   const [tab, setTab] = useState<Tab>("member");
+  const { mode, toggle } = useTheme();
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-6 py-8">
+    <div className="relative mx-auto flex max-w-md flex-col gap-6 py-8">
+      <button
+        onClick={toggle}
+        aria-label="Toggle theme"
+        className="fixed right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card/60 text-muted-foreground backdrop-blur hover:text-foreground"
+      >
+        {mode === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      </button>
       <div className="text-center">
-        <div className="mx-auto grid h-12 w-12 place-items-center rounded-md bg-primary text-primary-foreground">
+        <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-gradient-primary text-white shadow-glow">
           <Landmark className="h-6 w-6" />
         </div>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight">Sinking Fund</h1>
