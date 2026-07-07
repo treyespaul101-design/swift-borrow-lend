@@ -128,7 +128,6 @@ export function AppLayout() {
     {
       label: "System",
       items: [
-        { to: "/lender/settings", label: "Settings", icon: Settings },
         { to: "/lender/backup", label: "Backup (Excel)", icon: FileSpreadsheet },
         { to: "/lender/activity", label: "Activity Logs", icon: History },
       ],
