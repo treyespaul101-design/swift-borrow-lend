@@ -155,13 +155,11 @@ export function AppLayout() {
       )}>
         <div className="flex h-full flex-col">
           <div className={cn("flex h-16 items-center border-b border-border", collapsed ? "justify-center px-2" : "gap-2.5 px-5")}>
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-primary text-white shadow-glow">
-              <Landmark className="h-5 w-5" />
-            </div>
+            <img src={brandLogo.url} alt="Luminous Ledger" className="h-10 w-10 shrink-0 rounded-xl shadow-glow" />
             {!collapsed && (
               <div className="flex flex-col leading-tight">
-                <span className="text-base font-bold tracking-tight">Sinking Fund</span>
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Lend &amp; Borrow Hub</span>
+                <span className="text-base font-bold tracking-tight">Luminous Ledger</span>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Sinking Fund</span>
               </div>
             )}
           </div>
