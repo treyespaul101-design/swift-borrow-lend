@@ -1,7 +1,7 @@
 import { Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
-  Landmark, Users, LogOut, Menu, X, LayoutDashboard, UserPlus2, Heart,
-  Wallet, HandCoins, Receipt, BellRing, AlertTriangle, BarChart3,
+  Users, LogOut, Menu, X, LayoutDashboard, UserPlus2, Heart,
+  Receipt, BellRing, AlertTriangle, BarChart3,
   FileSpreadsheet, History, Search, Bell,
   PanelLeftClose, PanelLeftOpen, Sun, Moon, MoreVertical,
 } from "lucide-react";
@@ -14,6 +14,7 @@ import { useCurrentUser, useSignOut } from "@/lib/use-auth";
 import { useTheme } from "@/lib/theme";
 import { listMembers } from "@/lib/members.functions";
 import { listOutsiders } from "@/lib/outsiders.functions";
+import brandLogo from "@/assets/luminous-ledger-logo.png.asset.json";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator,
@@ -80,12 +81,10 @@ export function AppLayout() {
         <header className="sticky top-0 z-40 border-b border-border bg-background/70 backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
             <Link to="/borrower" className="flex items-center gap-2.5">
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-primary text-white shadow-glow">
-                <Landmark className="h-4 w-4" />
-              </div>
+              <img src={brandLogo.url} alt="Luminous Ledger" className="h-10 w-10 rounded-xl shadow-glow" />
               <div className="flex flex-col leading-tight">
-                <span className="text-sm font-bold tracking-tight">Sinking Fund</span>
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Lend &amp; Borrow Hub</span>
+                <span className="text-sm font-bold tracking-tight">Luminous Ledger</span>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Sinking Fund</span>
               </div>
             </Link>
             <div className="flex items-center gap-3">
@@ -110,8 +109,6 @@ export function AppLayout() {
       label: "Management",
       items: [
         { to: "/lender/members", label: "Members", icon: Users },
-        { to: "/lender/contributions", label: "Contributions", icon: Wallet },
-        { to: "/lender/loans", label: "Member Loans", icon: HandCoins },
         { to: "/lender/outsiders", label: "Outsider Borrowers", icon: UserPlus2 },
         { to: "/lender/personal", label: "Personal Loans", icon: Heart },
       ],
@@ -158,13 +155,11 @@ export function AppLayout() {
       )}>
         <div className="flex h-full flex-col">
           <div className={cn("flex h-16 items-center border-b border-border", collapsed ? "justify-center px-2" : "gap-2.5 px-5")}>
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-primary text-white shadow-glow">
-              <Landmark className="h-5 w-5" />
-            </div>
+            <img src={brandLogo.url} alt="Luminous Ledger" className="h-10 w-10 shrink-0 rounded-xl shadow-glow" />
             {!collapsed && (
               <div className="flex flex-col leading-tight">
-                <span className="text-base font-bold tracking-tight">Sinking Fund</span>
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Lend &amp; Borrow Hub</span>
+                <span className="text-base font-bold tracking-tight">Luminous Ledger</span>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Sinking Fund</span>
               </div>
             )}
           </div>
@@ -264,7 +259,7 @@ export function AppLayout() {
         <main className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8"><Outlet /></main>
 
         <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Sinking Fund Tracker. All rights reserved.
+          © {new Date().getFullYear()} Luminous Ledger. All rights reserved.
         </footer>
       </div>
 

@@ -97,7 +97,7 @@ function AdminOverview() {
       }
     }
     rows.sort((a, b) => (a.ts < b.ts ? 1 : -1));
-    return rows.slice(0, 20);
+    return rows.slice(0, 5);
   }, [bundle, memberById, outsiderById]);
 
   if (isLoading) return <div className="text-sm text-muted-foreground">Loading…</div>;
@@ -164,13 +164,28 @@ function AdminOverview() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-card lg:col-span-1">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-card lg:col-span-1 animate-fade-in">
           <h2 className="mb-3 text-sm font-semibold">Fund Breakdown</h2>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={3} stroke="none">
-                  {pieData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+                <defs>
+                  {PIE_COLORS.map((c, i) => (
+                    <radialGradient key={i} id={`pieGlow-${i}`} cx="50%" cy="50%" r="65%">
+                      <stop offset="0%" stopColor={c} stopOpacity={1} />
+                      <stop offset="100%" stopColor={c} stopOpacity={0.55} />
+                    </radialGradient>
+                  ))}
+                  <filter id="pieGlowFilter" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="4" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+                <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={92} paddingAngle={3} stroke="hsl(var(--background))" strokeWidth={2} filter="url(#pieGlowFilter)">
+                  {pieData.map((_, i) => <Cell key={i} fill={`url(#pieGlow-${i})`} />)}
                 </Pie>
                 <Tooltip
                   formatter={(v: any) => peso(Number(v))}
@@ -182,45 +197,53 @@ function AdminOverview() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-card lg:col-span-2">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-card lg:col-span-2 animate-fade-in">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <Activity className="h-4 w-4 text-primary" /> Recent Activity
             </h2>
-            <Link to="/lender/activity" className="text-xs text-primary hover:underline">View all →</Link>
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Last 5</span>
           </div>
           {activity.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">No activity yet.</p>
           ) : (
-            <ol className="relative space-y-3 border-l border-border pl-4">
-              {activity.map((r, i) => (
-                <li key={i} className="relative animate-fade-in">
-                  <span className={cn(
-                    "absolute -left-[21px] top-1.5 grid h-3 w-3 place-items-center rounded-full ring-4 ring-background",
-                    r.tone === "positive" ? "bg-success" : r.tone === "negative" ? "bg-destructive" : "bg-primary",
-                  )} />
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-sm">
-                        <span className="font-medium">{r.who}</span>
-                        <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
-                          {r.kind}
-                        </span>
+            <>
+              <ol className="relative space-y-3 border-l border-border pl-4">
+                {activity.map((r, i) => (
+                  <li key={i} className="relative animate-fade-in" style={{ animationDelay: `${i * 60}ms` }}>
+                    <span className={cn(
+                      "absolute -left-[21px] top-1.5 grid h-3 w-3 place-items-center rounded-full ring-4 ring-background",
+                      r.tone === "positive" ? "bg-success" : r.tone === "negative" ? "bg-destructive" : "bg-primary",
+                    )} />
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="font-medium">{r.who}</span>
+                          <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                            {r.kind}
+                          </span>
+                        </div>
+                        <div className="truncate text-xs text-muted-foreground">{r.detail}</div>
+                        <div className="text-[11px] text-muted-foreground">{formatDate(r.ts)}</div>
                       </div>
-                      <div className="truncate text-xs text-muted-foreground">{r.detail}</div>
-                      <div className="text-[11px] text-muted-foreground">{formatDate(r.ts)}</div>
+                      <div className={cn(
+                        "flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums",
+                        r.tone === "positive" ? "text-success" : r.tone === "negative" ? "text-destructive" : "text-foreground",
+                      )}>
+                        {r.tone === "positive" ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
+                        {peso(r.amount)}
+                      </div>
                     </div>
-                    <div className={cn(
-                      "flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums",
-                      r.tone === "positive" ? "text-success" : r.tone === "negative" ? "text-destructive" : "text-foreground",
-                    )}>
-                      {r.tone === "positive" ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-                      {peso(r.amount)}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ol>
+                  </li>
+                ))}
+              </ol>
+              <Link
+                to="/lender/activity"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 py-2.5 text-xs font-medium text-muted-foreground transition-all hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+              >
+                Scroll for more <ArrowDownRight className="h-3.5 w-3.5 rotate-45" />
+              </Link>
+            </>
           )}
         </div>
       </div>
