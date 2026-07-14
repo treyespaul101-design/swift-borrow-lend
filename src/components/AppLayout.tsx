@@ -109,8 +109,6 @@ export function AppLayout() {
       label: "Management",
       items: [
         { to: "/lender/members", label: "Members", icon: Users },
-        { to: "/lender/contributions", label: "Contributions", icon: Wallet },
-        { to: "/lender/loans", label: "Member Loans", icon: HandCoins },
         { to: "/lender/outsiders", label: "Outsider Borrowers", icon: UserPlus2 },
         { to: "/lender/personal", label: "Personal Loans", icon: Heart },
       ],
