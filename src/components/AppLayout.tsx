@@ -259,7 +259,7 @@ export function AppLayout() {
         <main className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8"><Outlet /></main>
 
         <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Sinking Fund Tracker. All rights reserved.
+          © {new Date().getFullYear()} Luminous Ledger. All rights reserved.
         </footer>
       </div>
 
