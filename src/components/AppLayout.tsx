@@ -81,12 +81,10 @@ export function AppLayout() {
         <header className="sticky top-0 z-40 border-b border-border bg-background/70 backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
             <Link to="/borrower" className="flex items-center gap-2.5">
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-primary text-white shadow-glow">
-                <Landmark className="h-4 w-4" />
-              </div>
+              <img src={brandLogo.url} alt="Luminous Ledger" className="h-10 w-10 rounded-xl shadow-glow" />
               <div className="flex flex-col leading-tight">
-                <span className="text-sm font-bold tracking-tight">Sinking Fund</span>
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Lend &amp; Borrow Hub</span>
+                <span className="text-sm font-bold tracking-tight">Luminous Ledger</span>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Sinking Fund</span>
               </div>
             </Link>
             <div className="flex items-center gap-3">
