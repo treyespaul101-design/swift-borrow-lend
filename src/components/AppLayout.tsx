@@ -1,7 +1,7 @@
 import { Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
-  Landmark, Users, LogOut, Menu, X, LayoutDashboard, UserPlus2, Heart,
-  Wallet, HandCoins, Receipt, BellRing, AlertTriangle, BarChart3,
+  Users, LogOut, Menu, X, LayoutDashboard, UserPlus2, Heart,
+  Receipt, BellRing, AlertTriangle, BarChart3,
   FileSpreadsheet, History, Search, Bell,
   PanelLeftClose, PanelLeftOpen, Sun, Moon, MoreVertical,
 } from "lucide-react";
@@ -14,6 +14,7 @@ import { useCurrentUser, useSignOut } from "@/lib/use-auth";
 import { useTheme } from "@/lib/theme";
 import { listMembers } from "@/lib/members.functions";
 import { listOutsiders } from "@/lib/outsiders.functions";
+import brandLogo from "@/assets/luminous-ledger-logo.png.asset.json";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator,
