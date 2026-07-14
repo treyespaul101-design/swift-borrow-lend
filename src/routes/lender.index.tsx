@@ -97,7 +97,7 @@ function AdminOverview() {
       }
     }
     rows.sort((a, b) => (a.ts < b.ts ? 1 : -1));
-    return rows.slice(0, 20);
+    return rows.slice(0, 5);
   }, [bundle, memberById, outsiderById]);
 
   if (isLoading) return <div className="text-sm text-muted-foreground">Loading…</div>;
