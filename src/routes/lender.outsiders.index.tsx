@@ -11,8 +11,10 @@ import { Plus, UserPlus2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/outsiders/")({
-  head: () => ({ meta: [{ title: "Outsider Borrowers" }] }),
+  head: () => pageMeta("Outsider Borrowers", "View and manage admin-only outsider borrower records."),
   component: OutsidersList,
 });
 

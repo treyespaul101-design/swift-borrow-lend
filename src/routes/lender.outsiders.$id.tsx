@@ -18,8 +18,10 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/outsiders/$id")({
-  head: () => ({ meta: [{ title: "Outsider Profile" }] }),
+  head: () => pageMeta("Outsider Profile", "Manage an outsider borrower profile, loans, and payments."),
   component: OutsiderProfile,
 });
 

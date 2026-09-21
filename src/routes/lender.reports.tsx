@@ -8,8 +8,10 @@ import { BarChart3, FileSpreadsheet, TrendingUp, Wallet, HandCoins, AlertTriangl
 import { useMemo } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/reports")({
-  head: () => ({ meta: [{ title: "Reports & Analytics — Admin" }] }),
+  head: () => pageMeta("Reports & Analytics", "Analyze Best Duo Sinking Fund collections, lending, and balances."),
   component: ReportsPage,
 });
 
@@ -80,8 +82,8 @@ function ReportsPage() {
                 contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }}
                 formatter={(v: any) => peso(Number(v))}
               />
-              <Bar dataKey="contributions" name="Contributions" fill="oklch(0.62 0.22 295)" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="principal" name="Principal Paid" fill="oklch(0.65 0.20 260)" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="contributions" name="Contributions" fill="var(--brand-gold-light)" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="principal" name="Principal Paid" fill="var(--brand-gold-deep)" radius={[6, 6, 0, 0]} />
               <Bar dataKey="interest" name="Interest Paid" fill="oklch(0.72 0.18 155)" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>

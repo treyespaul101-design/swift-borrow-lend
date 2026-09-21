@@ -2,8 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PlaceholderPage } from "@/components/PlaceholderPage";
 import { Wallet } from "lucide-react";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/contributions")({
-  head: () => ({ meta: [{ title: "Contributions — Admin" }] }),
+  head: () => pageMeta("Contributions", "Review member contributions recorded in Best Duo Sinking Fund."),
   component: () => (
     <PlaceholderPage
       title="Contributions"

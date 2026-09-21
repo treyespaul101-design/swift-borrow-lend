@@ -7,8 +7,10 @@ import { AlertTriangle } from "lucide-react";
 import { useMemo } from "react";
 import { computeLoanState } from "@/lib/loan-math";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/overdue")({
-  head: () => ({ meta: [{ title: "Overdue Loans — Admin" }] }),
+  head: () => pageMeta("Overdue Loans", "Review overdue member and outsider loans requiring attention."),
   component: OverduePage,
 });
 

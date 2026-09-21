@@ -17,8 +17,10 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/personal/$id")({
-  head: () => ({ meta: [{ title: "Personal Loan Profile" }] }),
+  head: () => pageMeta("Personal Loan Profile", "Manage an interest-free personal loan and its principal payments."),
   component: PersonalLoanProfile,
 });
 

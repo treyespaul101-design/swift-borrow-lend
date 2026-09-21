@@ -11,8 +11,10 @@ import { Plus, Search, ChevronRight, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { peso } from "@/lib/format";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/members/")({
-  head: () => ({ meta: [{ title: "Members — Admin" }] }),
+  head: () => pageMeta("Members", "View and manage Best Duo Sinking Fund members and account balances."),
   component: MembersPage,
 });
 

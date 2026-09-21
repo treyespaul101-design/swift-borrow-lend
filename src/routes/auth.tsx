@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Landmark, ShieldCheck, User, Sun, Moon } from "lucide-react";
+import { ShieldCheck, User, Sun, Moon } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { lookupMemberAccess } from "@/lib/auth.functions";
@@ -9,14 +9,12 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme";
 import { setAdminAccess, setMemberAccess } from "@/lib/use-auth";
+import brandLogo from "@/assets/best-duo-sinking-fund-logo.svg";
+
+import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({
-    meta: [
-      { title: "Sign in — Sinking Fund" },
-      { name: "description", content: "Sign in to access your account." },
-    ],
-  }),
+  head: () => pageMeta("Sign in", "Sign in securely to your Best Duo Sinking Fund member or administrator account."),
   component: AuthPage,
 });
 
@@ -35,10 +33,8 @@ function AuthPage() {
         {mode === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       </button>
       <div className="text-center">
-        <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-gradient-primary text-white shadow-glow">
-          <Landmark className="h-6 w-6" />
-        </div>
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight">Sinking Fund</h1>
+        <img src={brandLogo} alt="Best Duo Sinking Fund" className="mx-auto h-14 w-14 rounded-full shadow-glow" />
+        <h1 className="mt-4 text-2xl font-semibold tracking-tight">Best Duo Sinking Fund</h1>
         <p className="mt-1 text-sm text-muted-foreground">Sign in to your account</p>
       </div>
 

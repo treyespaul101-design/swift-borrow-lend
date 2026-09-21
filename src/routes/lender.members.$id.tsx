@@ -19,8 +19,10 @@ import {
 } from "@/components/ui/alert-dialog";
 
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/members/$id")({
-  head: () => ({ meta: [{ title: "Member Profile — Admin" }] }),
+  head: () => pageMeta("Member Profile", "Manage a member profile, contributions, loans, and payments."),
   component: MemberProfile,
 });
 
