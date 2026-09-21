@@ -9,8 +9,9 @@ import { useMemo } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
 export const Route = createFileRoute("/lender/reports")({
-  head: () => ({ meta: [{ title: "Reports & Analytics — Admin" }] }),
+  head: () => pageMeta("Reports & Analytics", "Analyze Best Duo Sinking Fund collections, lending, and balances."),
   component: ReportsPage,
+import { pageMeta } from "@/lib/seo";
 });
 
 function ReportsPage() {

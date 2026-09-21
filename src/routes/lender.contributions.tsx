@@ -3,7 +3,7 @@ import { PlaceholderPage } from "@/components/PlaceholderPage";
 import { Wallet } from "lucide-react";
 
 export const Route = createFileRoute("/lender/contributions")({
-  head: () => ({ meta: [{ title: "Contributions — Admin" }] }),
+  head: () => pageMeta("Contributions", "Review member contributions recorded in Best Duo Sinking Fund."),
   component: () => (
     <PlaceholderPage
       title="Contributions"
@@ -11,4 +11,5 @@ export const Route = createFileRoute("/lender/contributions")({
       icon={Wallet}
     />
   ),
+import { pageMeta } from "@/lib/seo";
 });

@@ -7,8 +7,9 @@ import { Receipt } from "lucide-react";
 import { useMemo, useState } from "react";
 
 export const Route = createFileRoute("/lender/payments")({
-  head: () => ({ meta: [{ title: "Payments — Admin" }] }),
+  head: () => pageMeta("Payments", "Review member and outsider loan payment history."),
   component: PaymentsPage,
+import { pageMeta } from "@/lib/seo";
 });
 
 function PaymentsPage() {

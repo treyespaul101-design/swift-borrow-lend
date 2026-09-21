@@ -8,8 +8,9 @@ import { useMemo } from "react";
 import { computeLoanState } from "@/lib/loan-math";
 
 export const Route = createFileRoute("/lender/overdue")({
-  head: () => ({ meta: [{ title: "Overdue Loans — Admin" }] }),
+  head: () => pageMeta("Overdue Loans", "Review overdue member and outsider loans requiring attention."),
   component: OverduePage,
+import { pageMeta } from "@/lib/seo";
 });
 
 function OverduePage() {

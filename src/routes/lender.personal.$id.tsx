@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   getPersonalLoan, updatePersonalLoan, deletePersonalLoan,
   addPersonalPayment, updatePersonalPayment, deletePersonalPayment,
+import { pageMeta } from "@/lib/seo";
 } from "@/lib/personal-loans.functions";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/lender/personal/$id")({
-  head: () => ({ meta: [{ title: "Personal Loan Profile" }] }),
+  head: () => pageMeta("Personal Loan Profile", "Manage an interest-free personal loan and its principal payments."),
   component: PersonalLoanProfile,
 });
 

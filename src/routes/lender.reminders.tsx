@@ -8,8 +8,9 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 
 export const Route = createFileRoute("/lender/reminders")({
-  head: () => ({ meta: [{ title: "Interest Reminders — Admin" }] }),
+  head: () => pageMeta("Interest Reminders", "Review monthly member and outsider interest reminders."),
   component: RemindersPage,
+import { pageMeta } from "@/lib/seo";
 });
 
 type Filter = "all" | "members" | "outsiders";

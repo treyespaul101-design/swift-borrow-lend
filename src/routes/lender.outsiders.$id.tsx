@@ -5,6 +5,7 @@ import {
   getOutsider, updateOutsider, deleteOutsider,
   addOutsiderLoan, updateOutsiderLoan, deleteOutsiderLoan,
   addOutsiderPayment, updateOutsiderPayment, deleteOutsiderPayment,
+import { pageMeta } from "@/lib/seo";
 } from "@/lib/outsiders.functions";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/lender/outsiders/$id")({
-  head: () => ({ meta: [{ title: "Outsider Profile" }] }),
+  head: () => pageMeta("Outsider Profile", "Manage an outsider borrower profile, loans, and payments."),
   component: OutsiderProfile,
 });
 

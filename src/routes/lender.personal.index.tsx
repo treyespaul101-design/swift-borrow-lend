@@ -11,8 +11,9 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/lender/personal/")({
-  head: () => ({ meta: [{ title: "Personal Loans — Admin" }] }),
+  head: () => pageMeta("Personal Loans", "View and manage interest-free personal loans."),
   component: PersonalLoansPage,
+import { pageMeta } from "@/lib/seo";
 });
 
 function PersonalLoansPage() {
