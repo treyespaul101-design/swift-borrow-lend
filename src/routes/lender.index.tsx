@@ -7,7 +7,7 @@ import { listPersonalLoans } from "@/lib/personal-loans.functions";
 import { getReportsBundle } from "@/lib/reports.functions";
 import { peso, formatDate } from "@/lib/format";
 import {
-  Wallet, HandCoins, TrendingUp, Landmark, Users, Database,
+  TrendingUp, Landmark, Database,
   UserPlus2, ArrowUp, ArrowDown, Receipt, ChevronDown, Filter,
   Banknote, PiggyBank, LineChart as LineChartIcon,
 } from "lucide-react";
@@ -18,18 +18,21 @@ import {
 } from "recharts";
 import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import brandLogo from "@/assets/best-duo-sinking-fund-logo.svg";
+import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/lender/")({
-  head: () => ({ meta: [{ title: "Admin Dashboard — Luminous Ledger" }] }),
+  head: () => pageMeta("Admin Dashboard", "Monitor Best Duo Sinking Fund balances, lending activity, collections, and fund growth."),
   component: AdminOverview,
 });
 
 const PIE_COLORS = [
-  "oklch(0.72 0.18 155)", // teal — Available
-  "oklch(0.62 0.22 295)", // purple — Members
-  "oklch(0.65 0.20 260)", // blue — Outsiders
-  "oklch(0.75 0.14 190)", // cyan — Personal
-  "oklch(0.78 0.16 75)",  // amber — Interest
+  "var(--chart-available)",
+  "var(--chart-members)",
+  "var(--chart-outsiders)",
+  "var(--chart-personal)",
+  "var(--chart-interest)",
 ];
 
 function AdminOverview() {
@@ -39,8 +42,8 @@ function AdminOverview() {
   const bundleFn = useServerFn(getReportsBundle);
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({ queryKey: ["adminOverview"], queryFn: () => fn() });
-  const { data: personalLoans = [] } = useQuery<any[]>({ queryKey: ["personalLoans"], queryFn: () => personalFn() as any });
-  const { data: bundle } = useQuery<any>({ queryKey: ["reportsBundle"], queryFn: () => bundleFn() as any });
+  const { data: personalLoans = [], isLoading: personalLoading } = useQuery<any[]>({ queryKey: ["personalLoans"], queryFn: () => personalFn() as any });
+  const { data: bundle, isLoading: bundleLoading } = useQuery<any>({ queryKey: ["reportsBundle"], queryFn: () => bundleFn() as any });
   const [growthMode, setGrowthMode] = useState<"yearly" | "monthly">("monthly");
 
   const seedMut = useMutation({
@@ -124,7 +127,7 @@ function AdminOverview() {
     });
   }, [bundle, growthMode]);
 
-  if (isLoading) return <div className="text-sm text-muted-foreground">Loading…</div>;
+  if (isLoading || personalLoading || bundleLoading) return <DashboardSkeleton />;
   if (error || !data) return <div className="text-sm text-destructive">{(error as Error)?.message || "Failed"}</div>;
 
   const t = data.totals;
@@ -148,7 +151,7 @@ function AdminOverview() {
     { name: "Personal", value: Math.max(0, personalBalance) },
     { name: "Interest", value: Math.max(0, interestTotal) },
   ];
-  const pieSum = pieData.reduce((s, d) => s + d.value, 0) || 1;
+  const pieSum = pieData.reduce((s, d) => s + d.value, 0);
 
   const members = (data.members as any[]);
   const empty = members.length === 0;
@@ -170,9 +173,7 @@ function AdminOverview() {
         {/* ============ LEFT COLUMN ============ */}
         <div className="space-y-5">
           {/* Hero card */}
-          <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-card sm:p-8">
-            <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-primary/20 blur-3xl" />
-            <div className="pointer-events-none absolute -left-16 bottom-0 h-48 w-48 rounded-full bg-success/10 blur-3xl" />
+          <div className="relative overflow-hidden rounded-lg border border-border bg-card p-5 shadow-card sm:p-8">
             <div className="relative flex items-start justify-between gap-6">
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-success">
@@ -205,21 +206,21 @@ function AdminOverview() {
               value={peso(availableBal)}
               icon={Landmark}
               pct={pctAvail}
-              barClass="bg-gradient-to-r from-emerald-400 to-teal-300"
+              barClass="bg-success"
             />
             <MiniStat
               label="Outstanding Loans"
               value={peso(outstanding)}
               icon={Receipt}
               pct={pctOut}
-              barClass="bg-gradient-to-r from-violet-500 to-indigo-400"
+              barClass="bg-primary"
             />
             <MiniStat
               label="Interest Collected"
               value={peso(interestTotal)}
               icon={TrendingUp}
               pct={pctInt}
-              barClass="bg-gradient-to-r from-sky-400 to-cyan-300"
+              barClass="bg-gradient-primary"
             />
           </div>
 
@@ -235,7 +236,7 @@ function AdminOverview() {
                     {memberAvatars.map((m: any, i: number) => (
                       <div
                         key={i}
-                        className="grid h-7 w-7 place-items-center rounded-full border-2 border-card bg-gradient-primary text-[10px] font-bold text-white"
+                        className="grid h-7 w-7 place-items-center rounded-full border-2 border-card bg-gradient-primary text-[10px] font-bold text-primary-foreground"
                         title={m.name}
                       >
                         {(m.name?.[0] ?? "?").toUpperCase()}
@@ -265,10 +266,13 @@ function AdminOverview() {
             </div>
 
             {/* Fund Breakdown */}
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-card md:col-span-2">
+            <div className="min-w-0 rounded-lg border border-border bg-card p-4 shadow-card sm:p-5 md:col-span-2">
               <h2 className="text-base font-bold">Fund Breakdown</h2>
-              <div className="mt-2 grid grid-cols-[minmax(0,180px)_1fr] items-center gap-4">
-                <div className="relative aspect-square">
+              {pieSum === 0 ? (
+                <ChartEmpty label="No fund data yet" />
+              ) : (
+              <div className="mt-3 grid items-center gap-4 sm:grid-cols-[minmax(0,180px)_1fr]">
+                <div className="relative mx-auto aspect-square w-full max-w-48 sm:max-w-none">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <defs>
@@ -322,7 +326,7 @@ function AdminOverview() {
                 </div>
                 <ul className="space-y-2 text-sm">
                   {pieData.map((d, i) => {
-                    const pct = ((d.value / pieSum) * 100).toFixed(0);
+                          const pct = ((d.value / pieSum) * 100).toFixed(0);
                     return (
                       <li key={d.name} className="flex items-center justify-between gap-3">
                         <span className="flex items-center gap-2 truncate">
@@ -338,12 +342,13 @@ function AdminOverview() {
                   })}
                 </ul>
               </div>
+              )}
             </div>
           </div>
 
           {/* Fund Growth Projection */}
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
-            <div className="flex items-center justify-between">
+          <div className="min-w-0 rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="flex items-center gap-2 text-base font-bold">
                 <LineChartIcon className="h-4 w-4 text-primary" /> Fund Growth Projection
               </h2>
@@ -352,7 +357,7 @@ function AdminOverview() {
                   onClick={() => setGrowthMode("yearly")}
                   className={cn(
                     "rounded-full px-3 py-1 transition-colors",
-                    growthMode === "yearly" ? "bg-primary text-white shadow-glow" : "text-muted-foreground hover:text-foreground",
+                    growthMode === "yearly" ? "bg-primary text-primary-foreground shadow-glow" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   Yearly
@@ -361,7 +366,7 @@ function AdminOverview() {
                   onClick={() => setGrowthMode("monthly")}
                   className={cn(
                     "rounded-full px-3 py-1 transition-colors",
-                    growthMode === "monthly" ? "bg-primary text-white shadow-glow" : "text-muted-foreground hover:text-foreground",
+                    growthMode === "monthly" ? "bg-primary text-primary-foreground shadow-glow" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   Monthly
@@ -370,16 +375,14 @@ function AdminOverview() {
             </div>
             <div className="mt-4 h-64">
               {growth.length === 0 ? (
-                <div className="grid h-full place-items-center text-sm text-muted-foreground">
-                  No data yet.
-                </div>
+                <ChartEmpty label="No growth data yet" />
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={growth} margin={{ top: 4, right: 8, left: -12, bottom: 0 }}>
                     <defs>
                       <linearGradient id="growthGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="oklch(0.72 0.18 155)" stopOpacity={0.5} />
-                        <stop offset="100%" stopColor="oklch(0.72 0.18 155)" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--brand-gold-light)" stopOpacity={0.5} />
+                        <stop offset="100%" stopColor="var(--brand-gold-deep)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
@@ -392,7 +395,7 @@ function AdminOverview() {
                     <Area
                       type="monotone"
                       dataKey="value"
-                      stroke="oklch(0.72 0.18 155)"
+                      stroke="var(--brand-gold-light)"
                       strokeWidth={2.5}
                       fill="url(#growthGrad)"
                     />
@@ -404,7 +407,7 @@ function AdminOverview() {
         </div>
 
         {/* ============ RIGHT COLUMN — Recent Activity ============ */}
-        <aside className="rounded-3xl border border-border bg-card p-5 shadow-card">
+        <aside className="min-w-0 rounded-lg border border-border bg-card p-5 shadow-card">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold">Recent Activity</h2>
             <button
@@ -474,17 +477,47 @@ function MiniStat({
   label: string; value: string; icon: any; pct: number; barClass: string;
 }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-card">
+    <div className="relative min-w-0 overflow-hidden rounded-lg border border-border bg-card p-5 shadow-card">
       <div className="flex items-start justify-between">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
         <div className="grid h-8 w-8 place-items-center rounded-lg bg-muted/50 text-muted-foreground">
           <Icon className="h-4 w-4" />
         </div>
       </div>
-      <p className="mt-3 text-2xl font-bold tracking-tight tabular-nums">{value}</p>
+      <p className="mt-3 break-words text-xl font-bold tracking-tight tabular-nums xl:text-2xl">{value}</p>
       <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
         <div className={cn("h-full rounded-full", barClass)} style={{ width: `${Math.max(6, pct)}%` }} />
       </div>
+    </div>
+  );
+}
+
+function ChartEmpty({ label }: { label: string }) {
+  return (
+    <div className="grid min-h-52 place-items-center text-center">
+      <div>
+        <img src={brandLogo} alt="" className="mx-auto h-14 w-14 rounded-full opacity-20 grayscale" />
+        <p className="mt-3 text-sm text-muted-foreground">{label}</p>
+      </div>
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]" aria-label="Loading dashboard">
+      <div className="space-y-5">
+        <Skeleton className="h-52 w-full rounded-lg" />
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[0, 1, 2].map((item) => <Skeleton key={item} className="h-32 rounded-lg" />)}
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Skeleton className="h-64 rounded-lg" />
+          <Skeleton className="h-64 rounded-lg md:col-span-2" />
+        </div>
+        <Skeleton className="h-80 rounded-lg" />
+      </div>
+      <Skeleton className="min-h-96 rounded-lg" />
     </div>
   );
 }
