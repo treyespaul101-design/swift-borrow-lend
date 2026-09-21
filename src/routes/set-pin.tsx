@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/set-pin")({

@@ -7,6 +7,7 @@ import { peso, formatDate } from "@/lib/format";
 import { Wallet, HandCoins, TrendingUp, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCurrentUser } from "@/lib/use-auth";
+
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/borrower")({

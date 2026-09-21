@@ -8,10 +8,11 @@ import { BarChart3, FileSpreadsheet, TrendingUp, Wallet, HandCoins, AlertTriangl
 import { useMemo } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/reports")({
   head: () => pageMeta("Reports & Analytics", "Analyze Best Duo Sinking Fund collections, lending, and balances."),
   component: ReportsPage,
-import { pageMeta } from "@/lib/seo";
 });
 
 function ReportsPage() {

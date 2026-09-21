@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PlaceholderPage } from "@/components/PlaceholderPage";
 import { HandCoins } from "lucide-react";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/loans")({
   head: () => pageMeta("Member Loans", "Review active and completed Best Duo Sinking Fund member loans."),
   component: () => (
@@ -11,5 +13,4 @@ export const Route = createFileRoute("/lender/loans")({
       icon={HandCoins}
     />
   ),
-import { pageMeta } from "@/lib/seo";
 });

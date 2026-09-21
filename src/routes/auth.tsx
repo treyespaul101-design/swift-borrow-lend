@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme";
 import { setAdminAccess, setMemberAccess } from "@/lib/use-auth";
 import brandLogo from "@/assets/best-duo-sinking-fund-logo.svg";
+
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/auth")({

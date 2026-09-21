@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import brandLogo from "@/assets/best-duo-sinking-fund-logo.svg";
+
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/lender/")({

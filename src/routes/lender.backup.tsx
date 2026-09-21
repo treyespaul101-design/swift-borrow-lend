@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/backup")({
   head: () => pageMeta("Backup", "Download and safeguard Best Duo Sinking Fund financial records."),
   component: BackupPage,
-import { pageMeta } from "@/lib/seo";
 });
 
 function BackupPage() {

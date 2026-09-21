@@ -6,10 +6,11 @@ import { peso, formatDate } from "@/lib/format";
 import { Receipt } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/payments")({
   head: () => pageMeta("Payments", "Review member and outsider loan payment history."),
   component: PaymentsPage,
-import { pageMeta } from "@/lib/seo";
 });
 
 function PaymentsPage() {

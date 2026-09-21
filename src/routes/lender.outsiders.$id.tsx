@@ -5,7 +5,6 @@ import {
   getOutsider, updateOutsider, deleteOutsider,
   addOutsiderLoan, updateOutsiderLoan, deleteOutsiderLoan,
   addOutsiderPayment, updateOutsiderPayment, deleteOutsiderPayment,
-import { pageMeta } from "@/lib/seo";
 } from "@/lib/outsiders.functions";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +17,8 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+
+import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/lender/outsiders/$id")({
   head: () => pageMeta("Outsider Profile", "Manage an outsider borrower profile, loans, and payments."),

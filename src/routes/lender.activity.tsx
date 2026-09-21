@@ -5,10 +5,11 @@ import { getReportsBundle } from "@/lib/reports.functions";
 import { History } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/activity")({
   head: () => pageMeta("Activity Logs", "Review contribution, lending, and payment activity across Best Duo Sinking Fund."),
   component: ActivityPage,
-import { pageMeta } from "@/lib/seo";
 });
 
 function ActivityPage() {

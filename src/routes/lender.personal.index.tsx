@@ -10,10 +10,11 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
+import { pageMeta } from "@/lib/seo";
+
 export const Route = createFileRoute("/lender/personal/")({
   head: () => pageMeta("Personal Loans", "View and manage interest-free personal loans."),
   component: PersonalLoansPage,
-import { pageMeta } from "@/lib/seo";
 });
 
 function PersonalLoansPage() {
