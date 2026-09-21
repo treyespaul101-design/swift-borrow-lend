@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/set-pin")({
-  head: () => ({ meta: [{ title: "Redirecting — Sinking Fund" }] }),
+  head: () => pageMeta("Redirecting", "Continue to the secure Best Duo Sinking Fund sign-in page."),
   component: SetPinPage,
 });
 

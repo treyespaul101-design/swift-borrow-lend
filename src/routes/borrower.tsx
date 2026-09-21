@@ -7,9 +7,10 @@ import { peso, formatDate } from "@/lib/format";
 import { Wallet, HandCoins, TrendingUp, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCurrentUser } from "@/lib/use-auth";
+import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/borrower")({
-  head: () => ({ meta: [{ title: "My Account — Sinking Fund" }] }),
+  head: () => pageMeta("My Account", "View your Best Duo Sinking Fund contributions, balances, loans, and referred borrowers."),
   component: MyDashboard,
 });
 
