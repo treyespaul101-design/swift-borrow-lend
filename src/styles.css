@@ -35,8 +35,7 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Fintech dark theme — deep navy canvas, purple + blue gradient system.
-   Applied as the default (light-mode disabled) per redesign brief. */
+/* Best Duo fintech theme — deep navy canvas with trusted gold accents. */
 :root {
   --radius: 0.9rem;
 
@@ -48,8 +47,8 @@
   --popover: oklch(0.20 0.05 275);
   --popover-foreground: oklch(0.97 0.01 275);
 
-  --primary: oklch(0.62 0.22 295);              /* vivid purple */
-  --primary-foreground: oklch(0.99 0 0);
+  --primary: #E8B23D;
+  --primary-foreground: #20242E;
 
   --secondary: oklch(0.28 0.05 275);
   --secondary-foreground: oklch(0.97 0.01 275);
@@ -57,8 +56,8 @@
   --muted: oklch(0.26 0.04 275);
   --muted-foreground: oklch(0.72 0.03 275);
 
-  --accent: oklch(0.65 0.20 260);               /* electric blue */
-  --accent-foreground: oklch(0.99 0 0);
+  --accent: #F0C25C;
+  --accent-foreground: #20242E;
 
   --destructive: oklch(0.62 0.22 20);
   --destructive-foreground: oklch(0.99 0 0);
@@ -71,19 +70,28 @@
 
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.65 0.22 285);
+  --ring: #F0C25C;
+
+  --brand-gold: #E8B23D;
+  --brand-gold-light: #F0C25C;
+  --brand-gold-deep: #C4841A;
+  --chart-available: #2DD4A3;
+  --chart-members: #F0C25C;
+  --chart-outsiders: #E8B23D;
+  --chart-personal: #C4841A;
+  --chart-interest: #F7D98D;
 
   /* Signature gradients + shadows */
-  --gradient-primary: linear-gradient(135deg, oklch(0.55 0.24 295) 0%, oklch(0.58 0.22 260) 100%);
-  --gradient-accent:  linear-gradient(135deg, oklch(0.60 0.22 260) 0%, oklch(0.68 0.18 220) 100%);
+  --gradient-primary: linear-gradient(135deg, #F0C25C 0%, #E8B23D 55%, #C4841A 100%);
+  --gradient-accent:  linear-gradient(135deg, #F7D98D 0%, #E8B23D 100%);
   --gradient-success: linear-gradient(135deg, oklch(0.60 0.18 175) 0%, oklch(0.68 0.16 200) 100%);
-  --gradient-warning: linear-gradient(135deg, oklch(0.65 0.22 35) 0%, oklch(0.72 0.18 65) 100%);
+  --gradient-warning: linear-gradient(135deg, #F0C25C 0%, #C4841A 100%);
   --gradient-surface: linear-gradient(160deg, oklch(0.24 0.05 275) 0%, oklch(0.20 0.05 285) 100%);
-  --gradient-app:     radial-gradient(1200px 600px at 10% -10%, oklch(0.32 0.15 295 / 55%), transparent 60%),
-                      radial-gradient(1000px 500px at 110% 10%, oklch(0.30 0.14 250 / 45%), transparent 60%),
+  --gradient-app:     radial-gradient(1200px 600px at 10% -10%, rgb(232 178 61 / 12%), transparent 60%),
+                      radial-gradient(1000px 500px at 110% 10%, rgb(196 132 26 / 10%), transparent 60%),
                       oklch(0.14 0.04 275);
 
-  --shadow-glow: 0 20px 50px -20px oklch(0.55 0.24 295 / 55%);
+  --shadow-glow: 0 20px 50px -20px rgb(232 178 61 / 45%);
   --shadow-card: 0 10px 30px -12px oklch(0 0 0 / 45%);
 }
 
@@ -94,14 +102,14 @@
   --card-foreground: oklch(0.97 0.01 275);
   --popover: oklch(0.20 0.05 275);
   --popover-foreground: oklch(0.97 0.01 275);
-  --primary: oklch(0.62 0.22 295);
-  --primary-foreground: oklch(0.99 0 0);
+  --primary: #E8B23D;
+  --primary-foreground: #20242E;
   --secondary: oklch(0.28 0.05 275);
   --secondary-foreground: oklch(0.97 0.01 275);
   --muted: oklch(0.26 0.04 275);
   --muted-foreground: oklch(0.72 0.03 275);
-  --accent: oklch(0.65 0.20 260);
-  --accent-foreground: oklch(0.99 0 0);
+  --accent: #F0C25C;
+  --accent-foreground: #20242E;
   --destructive: oklch(0.62 0.22 20);
   --destructive-foreground: oklch(0.99 0 0);
   --success: oklch(0.72 0.18 155);
@@ -110,7 +118,7 @@
   --warning-foreground: oklch(0.2 0.05 60);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.65 0.22 285);
+  --ring: #F0C25C;
 }
 
 /* Light mode overrides — activated by adding class "light" on <html> */
@@ -121,14 +129,14 @@
   --card-foreground: oklch(0.18 0.03 275);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.18 0.03 275);
-  --primary: oklch(0.55 0.22 295);
-  --primary-foreground: oklch(0.99 0 0);
+  --primary: #C4841A;
+  --primary-foreground: #20242E;
   --secondary: oklch(0.96 0.01 275);
   --secondary-foreground: oklch(0.20 0.03 275);
   --muted: oklch(0.95 0.01 275);
   --muted-foreground: oklch(0.45 0.03 275);
-  --accent: oklch(0.58 0.20 260);
-  --accent-foreground: oklch(0.99 0 0);
+  --accent: #E8B23D;
+  --accent-foreground: #20242E;
   --destructive: oklch(0.58 0.22 20);
   --destructive-foreground: oklch(0.99 0 0);
   --success: oklch(0.55 0.16 155);
@@ -137,12 +145,12 @@
   --warning-foreground: oklch(0.2 0.05 60);
   --border: oklch(0.20 0.03 275 / 12%);
   --input: oklch(0.20 0.03 275 / 14%);
-  --ring: oklch(0.55 0.22 295);
+  --ring: #C4841A;
   --gradient-surface: linear-gradient(160deg, oklch(1 0 0) 0%, oklch(0.97 0.01 275) 100%);
-  --gradient-app: radial-gradient(1200px 600px at 10% -10%, oklch(0.85 0.10 295 / 40%), transparent 60%),
-                  radial-gradient(1000px 500px at 110% 10%, oklch(0.85 0.09 250 / 35%), transparent 60%),
+  --gradient-app: radial-gradient(1200px 600px at 10% -10%, rgb(240 194 92 / 22%), transparent 60%),
+                   radial-gradient(1000px 500px at 110% 10%, rgb(196 132 26 / 15%), transparent 60%),
                   oklch(0.98 0.005 275);
-  --shadow-glow: 0 20px 50px -22px oklch(0.55 0.22 295 / 35%);
+  --shadow-glow: 0 20px 50px -22px rgb(196 132 26 / 30%);
   --shadow-card: 0 10px 30px -18px oklch(0.20 0.05 275 / 25%);
 }
 .light body { color-scheme: light; }
