@@ -141,7 +141,7 @@ export function AppLayout() {
   const pageSubtitle =
     pageTitle === "Dashboard" ? "Best Duo Sinking Fund overview" : `${pageTitle} management`;
 
-  const sidebarWidth = collapsed ? "w-20" : "w-64";
+  const sidebarWidth = collapsed ? "w-72 max-w-[85vw] lg:w-20" : "w-72 max-w-[85vw] lg:w-64";
   const contentPad = collapsed ? "lg:pl-20" : "lg:pl-64";
 
   return (
@@ -149,28 +149,26 @@ export function AppLayout() {
       {open && <div onClick={() => setOpen(false)} className="fixed inset-0 z-30 bg-background/80 backdrop-blur-sm lg:hidden" />}
 
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-40 border-r border-border bg-card/80 backdrop-blur-2xl transition-all duration-300 lg:translate-x-0",
+        "fixed inset-y-0 left-0 z-40 border-r border-border bg-card/95 backdrop-blur-2xl transition-all duration-300 lg:translate-x-0",
         sidebarWidth,
         open ? "translate-x-0" : "-translate-x-full",
       )}>
         <div className="flex h-full flex-col">
-          <div className={cn("flex h-16 items-center border-b border-border", collapsed ? "justify-center px-2" : "gap-2.5 px-5")}>
+          <div className={cn("flex h-16 items-center gap-2.5 border-b border-border px-5", collapsed && "lg:justify-center lg:px-2")}>
             <img src={brandLogo} alt="Best Duo Sinking Fund" className="h-10 w-10 shrink-0 rounded-full shadow-glow" />
-            {!collapsed && (
-              <div className="flex flex-col leading-tight">
-                <span className="text-base font-bold tracking-tight">Best Duo</span>
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Sinking Fund</span>
-              </div>
-            )}
+            <div className={cn("flex flex-col leading-tight", collapsed && "lg:hidden")}>
+              <span className="text-base font-bold tracking-tight">Best Duo</span>
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Sinking Fund</span>
+            </div>
           </div>
 
           <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
             {groups.map((g, gi) => (
               <div key={gi}>
-                {g.label && !collapsed && (
+                {g.label && (!collapsed || open) && (
                   <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{g.label}</p>
                 )}
-                {g.label && collapsed && <div className="mx-3 mb-2 h-px bg-border" />}
+                 {g.label && collapsed && !open && <div className="mx-3 mb-2 hidden h-px bg-border lg:block" />}
                 <div className="space-y-1">
                   {g.items.map((n) => {
                     const active = isRouteActive(n.to);
@@ -183,14 +181,14 @@ export function AppLayout() {
                         title={collapsed ? n.label : undefined}
                         className={cn(
                           "flex items-center rounded-xl text-sm font-medium transition-all",
-                          collapsed ? "justify-center p-2.5" : "gap-3 px-3 py-2.5",
+                           collapsed ? "gap-3 px-3 py-2.5 lg:justify-center lg:p-2.5" : "gap-3 px-3 py-2.5",
                           active
                             ? "bg-gradient-primary text-primary-foreground shadow-glow"
                             : "text-muted-foreground hover:bg-muted hover:text-foreground",
                         )}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
-                        {!collapsed && <span className="truncate">{n.label}</span>}
+                         <span className={cn("truncate", collapsed && "lg:hidden")}>{n.label}</span>
                       </Link>
                     );
                   })}
@@ -210,22 +208,20 @@ export function AppLayout() {
               onClick={signOut}
               className={cn(
                 "flex w-full items-center rounded-xl border border-border bg-muted/40 text-left transition-colors hover:bg-muted",
-                collapsed ? "justify-center p-2" : "gap-3 p-2.5",
+                 collapsed ? "gap-3 p-2.5 lg:justify-center lg:p-2" : "gap-3 p-2.5",
               )}
               title={collapsed ? "Sign out" : undefined}
             >
               <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-primary text-sm font-bold text-primary-foreground">
                 {(user.username?.[0] ?? "A").toUpperCase()}
               </div>
-              {!collapsed && (
-                <>
+               <div className={cn("contents", collapsed && "lg:hidden")}>
                   <div className="min-w-0 flex-1 leading-tight">
                     <div className="truncate text-sm font-semibold">{user.username ?? "Admin"}</div>
                     <div className="truncate text-[11px] text-muted-foreground">Administrator</div>
                   </div>
                   <LogOut className="h-4 w-4 text-muted-foreground" />
-                </>
-              )}
+               </div>
             </button>
           </div>
         </div>

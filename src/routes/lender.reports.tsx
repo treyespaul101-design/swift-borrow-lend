@@ -82,8 +82,8 @@ function ReportsPage() {
                 contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }}
                 formatter={(v: any) => peso(Number(v))}
               />
-              <Bar dataKey="contributions" name="Contributions" fill="oklch(0.62 0.22 295)" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="principal" name="Principal Paid" fill="oklch(0.65 0.20 260)" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="contributions" name="Contributions" fill="var(--brand-gold-light)" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="principal" name="Principal Paid" fill="var(--brand-gold-deep)" radius={[6, 6, 0, 0]} />
               <Bar dataKey="interest" name="Interest Paid" fill="oklch(0.72 0.18 155)" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>

@@ -74,7 +74,7 @@ function MyDashboard() {
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Total Paid" value={peso(totalPaid)} icon={Wallet} tone="positive" />
         <StatCard label="Regular Amount" value={peso(m.regular_amount)} icon={TrendingUp} />
         <StatCard label="Advance Balance" value={peso(advance)} icon={HandCoins} tone="positive" />
@@ -82,7 +82,7 @@ function MyDashboard() {
       </div>
 
       {loans.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           <StatCard label="Loan Balance" value={peso(loanBalance)} icon={HandCoins} tone={loanBalance > 0 ? "negative" : undefined} />
           <StatCard label="Interest Paid" value={peso(interestPaid)} icon={TrendingUp} tone="positive" />
           <StatCard label="Interest Due (mo.)" value={peso(interestDue)} icon={AlertCircle} />

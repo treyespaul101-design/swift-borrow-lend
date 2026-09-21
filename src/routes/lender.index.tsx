@@ -298,7 +298,7 @@ function AdminOverview() {
                         innerRadius="68%"
                         outerRadius="95%"
                         paddingAngle={3}
-                        stroke="hsl(var(--card))"
+                        stroke="var(--card)"
                         strokeWidth={2}
                         filter="url(#pieGlowFilter)"
                       >
@@ -309,8 +309,9 @@ function AdminOverview() {
                       <Tooltip
                         formatter={(v: any) => peso(Number(v))}
                         contentStyle={{
-                          background: "hsl(var(--popover))",
-                          border: "1px solid hsl(var(--border))",
+                          background: "var(--popover)",
+                          border: "1px solid var(--border)",
+                          color: "var(--popover-foreground)",
                           borderRadius: 12,
                           fontSize: 12,
                         }}
@@ -386,12 +387,13 @@ function AdminOverview() {
                         <stop offset="100%" stopColor="var(--brand-gold-deep)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} />
-                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => compact(v)} />
+                    <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="label" stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
+                    <YAxis width={46} stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => compact(v)} />
                     <Tooltip
                       formatter={(v: any) => peso(Number(v))}
-                      contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }}
+                      labelFormatter={(label) => growthMode === "monthly" ? `Month: ${label}` : `Year: ${label}`}
+                      contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", color: "var(--popover-foreground)", borderRadius: 8, fontSize: 12 }}
                     />
                     <Area
                       type="monotone"
