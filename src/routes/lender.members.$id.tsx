@@ -85,6 +85,7 @@ function MemberProfile() {
         <SummaryCard label="Interest Paid" value={peso(interestPaid)} tone="positive" />
         <SummaryCard label="Interest Due" value={peso(interestDue)} tone={interestDue > 0 ? "negative" : undefined} />
         <SummaryCard label="Advance Interest" value={peso(advanceInterest)} tone={advanceInterest > 0 ? "positive" : undefined} />
+        <SummaryCard label="Principal Overpayment Credit" value={peso(creditBalance)} tone={creditBalance > 0 ? "positive" : undefined} />
         <SummaryCard label="Active Loans" value={String(loans.filter((l) => l.status === "active").length)} />
       </section>
 
