@@ -109,7 +109,10 @@ export function computeLoanState(
     const pp = Number(ev.principal_paid || 0);
     if (pp > 0) {
       principalPaidTotal += pp;
-      rem = Math.max(0, rem - pp);
+      const applied = Math.min(pp, rem);
+      const overpayment = pp - applied;
+      rem -= applied;
+      if (overpayment > 0) credit += overpayment;
     }
   }
 
@@ -119,5 +122,6 @@ export function computeLoanState(
     interestPaid: interestPaidTotal,
     interestDue: interestOwed,
     advanceInterest: advance,
+    creditBalance: credit,
   };
 }
