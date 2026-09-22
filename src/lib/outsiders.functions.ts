@@ -55,7 +55,7 @@ export const listOutsiders = createServerFn({ method: "GET" }).handler(async () 
   const today = new Date();
   return (borrowers ?? []).map((b: any) => {
     const myLoans = loansByB.get(b.id) ?? [];
-    let principal = 0, principalPaid = 0, intPaid = 0, intDue = 0, advance = 0;
+    let principal = 0, principalPaid = 0, intPaid = 0, intDue = 0, advance = 0, credit = 0;
     let anyActive = false, nextDate: string | null = null;
     for (const l of myLoans) {
       principal += Number(l.principal);
@@ -63,6 +63,7 @@ export const listOutsiders = createServerFn({ method: "GET" }).handler(async () 
       const st = computeLoanState(l, ps, today);
       principalPaid += st.principalPaid;
       intPaid += st.interestPaid;
+      credit += st.creditBalance;
       if (l.status !== "paid" && st.remaining > 0) {
         anyActive = true;
         intDue += st.interestDue;
