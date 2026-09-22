@@ -426,6 +426,7 @@ export const getBackupData = createServerFn({ method: "GET" }).handler(async () 
         "Remaining Loan Balance": st.remaining,
         "Remaining Interest Due": st.interestDue,
         "Advance Interest Credit": st.advanceInterest,
+        "Principal Overpayment Credit": st.creditBalance,
         Status: x.status, Notes: x.notes ?? "",
       };
     }),

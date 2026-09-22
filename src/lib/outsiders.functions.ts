@@ -79,6 +79,7 @@ export const listOutsiders = createServerFn({ method: "GET" }).handler(async () 
       _interestPaid: intPaid,
       _interestDue: intDue,
       _advanceInterest: advance,
+      _creditBalance: credit,
       _loanCount: myLoans.length,
       _nextInterestDate: nextDate,
       _hasActive: anyActive,
