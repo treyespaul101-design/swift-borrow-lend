@@ -64,9 +64,10 @@ function OutsiderProfile() {
       acc.principal += Number(l.principal);
       acc.principalPaid += pp;
       acc.intPaid += ip;
+      acc.credit += computeLoanState(l, ps, new Date()).creditBalance;
       return acc;
     },
-    { principal: 0, principalPaid: 0, intPaid: 0 },
+    { principal: 0, principalPaid: 0, intPaid: 0, credit: 0 },
   );
   const balance = Math.max(0, totals.principal - totals.principalPaid);
 
