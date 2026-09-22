@@ -129,6 +129,7 @@ function AdminOverview() {
   }, [bundle, growthMode]);
 
   if (isLoading || personalLoading || bundleLoading) return <DashboardSkeleton />;
+
   if (error || !data) return <div className="text-sm text-destructive">{(error as Error)?.message || "Failed"}</div>;
 
   const t = data.totals;
