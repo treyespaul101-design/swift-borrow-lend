@@ -622,6 +622,11 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
           Advance Interest Credit: <span className="font-semibold">{peso(advanceInterestCredit)}</span> · will be used for the next interest cycle.
         </div>
       )}
+      {state.creditBalance > 0 && (
+        <div className="mt-2 rounded-md bg-success/10 px-3 py-1.5 text-xs text-success">
+          Principal Overpayment Credit: <span className="font-semibold">{peso(state.creditBalance)}</span> · owed back to the borrower, settled manually.
+        </div>
+      )}
 
       <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_140px_140px_1fr_auto]">
         <Input type="date" value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} required />
