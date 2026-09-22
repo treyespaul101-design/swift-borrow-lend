@@ -85,6 +85,7 @@ function OutsiderProfile() {
         <Summary label="Loan Principal" value={peso(totals.principal)} />
         <Summary label="Balance" value={peso(balance)} tone={balance > 0 ? "negative" : undefined} />
         <Summary label="Interest Collected" value={peso(totals.intPaid)} />
+        <Summary label="Principal Overpayment Credit" value={peso(totals.credit)} />
         <Summary label="Active Loans" value={String(loans.filter((l) => l.status !== "paid").length)} />
       </section>
 
