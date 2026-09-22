@@ -123,7 +123,7 @@ function OutsidersList() {
       <div className="hidden overflow-x-auto rounded-lg border border-border bg-card sm:block">
         <table className="w-full text-sm">
           <thead className="bg-secondary/50">
-            <tr>{["Name", "Loan Balance", "Interest Paid", "Interest Due", "Status", ""].map((h) => (
+            <tr>{["Name", "Loan Balance", "Interest Paid", "Interest Due", "Overpayment Credit", "Status", ""].map((h) => (
               <th key={h} className="border-b border-border px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{h}</th>
             ))}</tr>
           </thead>
