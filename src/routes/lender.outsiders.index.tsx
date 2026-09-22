@@ -138,6 +138,7 @@ function OutsidersList() {
                 <td className={cn("px-3 py-2 tabular-nums", b._balance > 0 && "text-destructive font-medium")}>{peso(b._balance)}</td>
                 <td className="px-3 py-2 tabular-nums">{peso(b._interestPaid)}</td>
                 <td className={cn("px-3 py-2 tabular-nums", b._interestDue > 0 && "text-destructive font-medium")}>{peso(b._interestDue)}</td>
+                <td className={cn("px-3 py-2 tabular-nums", b._creditBalance > 0 && "text-success font-medium")}>{peso(b._creditBalance ?? 0)}</td>
                 <td className="px-3 py-2 capitalize">{b.status}</td>
                 <td className="px-3 py-2 text-right">
                   <Button asChild size="sm" variant="ghost"><Link to="/lender/outsiders/$id" params={{ id: b.id }}>View</Link></Button>
