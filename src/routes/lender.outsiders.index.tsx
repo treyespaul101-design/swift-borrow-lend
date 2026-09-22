@@ -128,8 +128,8 @@ function OutsidersList() {
             ))}</tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">Loading…</td></tr>}
-            {!isLoading && (data ?? []).length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">No outsider borrowers yet.</td></tr>}
+            {isLoading && <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">Loading…</td></tr>}
+            {!isLoading && (data ?? []).length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">No outsider borrowers yet.</td></tr>}
             {(data ?? []).map((b: any) => (
               <tr key={b.id} className="border-b border-border last:border-0 hover:bg-secondary/30">
                 <td className="px-3 py-2 font-medium">
