@@ -273,6 +273,11 @@ function OutsiderLoanCard({ loan, onChange }: { loan: any; onChange: () => void 
         <Stat label="Interest Due Now" value={peso(interestDue)} tone={interestDue > 0 ? "negative" : undefined} />
         <Stat label="Interest This Month" value={peso(interestThisMonth)} />
       </div>
+      {creditBalance > 0 && (
+        <div className="mt-2 rounded-md bg-success/10 px-3 py-1.5 text-xs text-success">
+          Principal Overpayment Credit: <span className="font-semibold">{peso(creditBalance)}</span> · owed back to the borrower, settled manually.
+        </div>
+      )}
 
       <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_150px_150px_1fr_auto]">
         <Input type="date" value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} required />
