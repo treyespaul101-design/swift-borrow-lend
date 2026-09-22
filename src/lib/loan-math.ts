@@ -75,6 +75,7 @@ export function computeLoanState(
   let rem = Number(loan.principal);
   let interestOwed = 0;
   let advance = 0;
+  let credit = 0;
   let principalPaidTotal = 0;
   let interestPaidTotal = 0;
   let last = loan.loan_date;
