@@ -111,6 +111,9 @@ function OutsidersList() {
               <div><dt className="text-muted-foreground">Balance</dt><dd className={cn("tabular-nums", b._balance > 0 && "text-destructive font-medium")}>{peso(b._balance)}</dd></div>
               <div><dt className="text-muted-foreground">Int. Paid</dt><dd className="tabular-nums">{peso(b._interestPaid)}</dd></div>
               <div><dt className="text-muted-foreground">Int. Due</dt><dd className={cn("tabular-nums", b._interestDue > 0 && "text-destructive font-medium")}>{peso(b._interestDue)}</dd></div>
+              {b._creditBalance > 0 && (
+                <div className="col-span-3"><dt className="text-muted-foreground">Overpayment Credit</dt><dd className="tabular-nums text-success">{peso(b._creditBalance)}</dd></div>
+              )}
             </dl>
           </div>
         ))}
