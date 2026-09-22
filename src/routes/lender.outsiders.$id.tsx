@@ -13,6 +13,7 @@ import { peso, formatDate } from "@/lib/format";
 import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { computeLoanState } from "@/lib/loan-math";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -216,6 +217,7 @@ function OutsiderLoanCard({ loan, onChange }: { loan: any; onChange: () => void 
   const interestDue = Math.max(0, me * remaining * rate - iPaid);
   const interestThisMonth = remaining * rate;
   const nextDate = nextInterestDate(loan.loan_date, today);
+  const creditBalance = computeLoanState(loan, payments, today).creditBalance;
 
   const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), principal_paid: 0, interest_paid: 0, notes: "" });
   const addP = useMutation({
