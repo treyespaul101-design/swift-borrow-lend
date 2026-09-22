@@ -50,6 +50,11 @@ export type LoanState = {
   interestPaid: number;
   interestDue: number;
   advanceInterest: number;
+  /**
+   * Principal paid beyond the remaining balance. Tracked for manual
+   * settlement only — never auto-applied to interest or future loans.
+   */
+  creditBalance: number;
 };
 
 function toISO(d: Date | string) {
