@@ -59,11 +59,12 @@ function MemberProfile() {
   const loanBalance = Math.max(0, principal - principalPaid);
   const interestPaid = loans.reduce((s, l) => s + (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0), 0);
   const today = new Date();
-  let interestDue = 0; let advanceInterest = 0;
+  let interestDue = 0; let advanceInterest = 0; let creditBalance = 0;
   for (const l of loans) {
     const st = computeLoanState(l, l.loan_payments ?? [], today);
     interestDue += st.interestDue;
     advanceInterest += st.advanceInterest;
+    creditBalance += st.creditBalance;
   }
 
   return (
@@ -84,6 +85,7 @@ function MemberProfile() {
         <SummaryCard label="Interest Paid" value={peso(interestPaid)} tone="positive" />
         <SummaryCard label="Interest Due" value={peso(interestDue)} tone={interestDue > 0 ? "negative" : undefined} />
         <SummaryCard label="Advance Interest" value={peso(advanceInterest)} tone={advanceInterest > 0 ? "positive" : undefined} />
+        <SummaryCard label="Principal Overpayment Credit" value={peso(creditBalance)} tone={creditBalance > 0 ? "positive" : undefined} />
         <SummaryCard label="Active Loans" value={String(loans.filter((l) => l.status === "active").length)} />
       </section>
 
@@ -618,6 +620,11 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
       {advanceInterestCredit > 0 && (
         <div className="mt-2 rounded-md bg-success/10 px-3 py-1.5 text-xs text-success">
           Advance Interest Credit: <span className="font-semibold">{peso(advanceInterestCredit)}</span> · will be used for the next interest cycle.
+        </div>
+      )}
+      {state.creditBalance > 0 && (
+        <div className="mt-2 rounded-md bg-success/10 px-3 py-1.5 text-xs text-success">
+          Principal Overpayment Credit: <span className="font-semibold">{peso(state.creditBalance)}</span> · owed back to the borrower, settled manually.
         </div>
       )}
 

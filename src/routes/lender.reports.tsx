@@ -7,6 +7,7 @@ import { peso } from "@/lib/format";
 import { BarChart3, FileSpreadsheet, TrendingUp, Wallet, HandCoins, AlertTriangle, Calendar } from "lucide-react";
 import { useMemo } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import { computeLoanState } from "@/lib/loan-math";
 
 import { pageMeta } from "@/lib/seo";
 
@@ -49,6 +50,23 @@ function ReportsPage() {
   const ot = overview?.outsiderTotals ?? { balance: 0, interestCollected: 0 };
   const overdue = (bundle?.loans ?? []).filter((l: any) => l.status === "overdue").length
     + (bundle?.outsiderLoans ?? []).filter((l: any) => l.status === "overdue").length;
+
+  const overpaymentCredit = useMemo(() => {
+    if (!bundle) return 0;
+    const paysByLoan = new Map<string, any[]>();
+    for (const p of bundle.payments ?? []) {
+      const arr = paysByLoan.get(p.loan_id) ?? []; arr.push(p); paysByLoan.set(p.loan_id, arr);
+    }
+    const opaysByLoan = new Map<string, any[]>();
+    for (const p of bundle.outsiderPayments ?? []) {
+      const arr = opaysByLoan.get(p.outsider_loan_id) ?? []; arr.push(p); opaysByLoan.set(p.outsider_loan_id, arr);
+    }
+    const today = new Date();
+    let total = 0;
+    for (const l of bundle.loans ?? []) total += computeLoanState(l, paysByLoan.get(l.id) ?? [], today).creditBalance;
+    for (const l of bundle.outsiderLoans ?? []) total += computeLoanState(l, opaysByLoan.get(l.id) ?? [], today).creditBalance;
+    return total;
+  }, [bundle]);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -95,6 +113,7 @@ function ReportsPage() {
         <ReportCard title="Overdue Borrowers" href="/lender/overdue" value={overdue.toString()} description="Loans currently marked overdue." />
         <ReportCard title="Interest Collected" href="/lender/payments" value={peso(totals.interestPaid + ot.interestCollected)} description="All interest revenue from member and outsider loans." />
         <ReportCard title="Contribution Summary" href="/lender/contributions" value={peso(totals.totalCollected)} description="Total member contributions to the fund." />
+        <ReportCard title="Principal Overpayment Credit" href="/lender/payments" value={peso(overpaymentCredit)} description="Principal paid beyond balances — owed back to borrowers, settled manually." />
       </div>
     </div>
   );

@@ -50,6 +50,11 @@ export type LoanState = {
   interestPaid: number;
   interestDue: number;
   advanceInterest: number;
+  /**
+   * Principal paid beyond the remaining balance. Tracked for manual
+   * settlement only — never auto-applied to interest or future loans.
+   */
+  creditBalance: number;
 };
 
 function toISO(d: Date | string) {
@@ -70,6 +75,7 @@ export function computeLoanState(
   let rem = Number(loan.principal);
   let interestOwed = 0;
   let advance = 0;
+  let credit = 0;
   let principalPaidTotal = 0;
   let interestPaidTotal = 0;
   let last = loan.loan_date;
@@ -104,7 +110,10 @@ export function computeLoanState(
     const pp = Number(ev.principal_paid || 0);
     if (pp > 0) {
       principalPaidTotal += pp;
-      rem = Math.max(0, rem - pp);
+      const applied = Math.min(pp, rem);
+      const overpayment = pp - applied;
+      rem -= applied;
+      if (overpayment > 0) credit += overpayment;
     }
   }
 
@@ -114,5 +123,6 @@ export function computeLoanState(
     interestPaid: interestPaidTotal,
     interestDue: interestOwed,
     advanceInterest: advance,
+    creditBalance: credit,
   };
 }

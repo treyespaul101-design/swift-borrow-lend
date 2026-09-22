@@ -111,6 +111,9 @@ function OutsidersList() {
               <div><dt className="text-muted-foreground">Balance</dt><dd className={cn("tabular-nums", b._balance > 0 && "text-destructive font-medium")}>{peso(b._balance)}</dd></div>
               <div><dt className="text-muted-foreground">Int. Paid</dt><dd className="tabular-nums">{peso(b._interestPaid)}</dd></div>
               <div><dt className="text-muted-foreground">Int. Due</dt><dd className={cn("tabular-nums", b._interestDue > 0 && "text-destructive font-medium")}>{peso(b._interestDue)}</dd></div>
+              {b._creditBalance > 0 && (
+                <div className="col-span-3"><dt className="text-muted-foreground">Overpayment Credit</dt><dd className="tabular-nums text-success">{peso(b._creditBalance)}</dd></div>
+              )}
             </dl>
           </div>
         ))}
@@ -120,13 +123,13 @@ function OutsidersList() {
       <div className="hidden overflow-x-auto rounded-lg border border-border bg-card sm:block">
         <table className="w-full text-sm">
           <thead className="bg-secondary/50">
-            <tr>{["Name", "Loan Balance", "Interest Paid", "Interest Due", "Status", ""].map((h) => (
+            <tr>{["Name", "Loan Balance", "Interest Paid", "Interest Due", "Overpayment Credit", "Status", ""].map((h) => (
               <th key={h} className="border-b border-border px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{h}</th>
             ))}</tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">Loading…</td></tr>}
-            {!isLoading && (data ?? []).length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">No outsider borrowers yet.</td></tr>}
+            {isLoading && <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">Loading…</td></tr>}
+            {!isLoading && (data ?? []).length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">No outsider borrowers yet.</td></tr>}
             {(data ?? []).map((b: any) => (
               <tr key={b.id} className="border-b border-border last:border-0 hover:bg-secondary/30">
                 <td className="px-3 py-2 font-medium">
@@ -135,6 +138,7 @@ function OutsidersList() {
                 <td className={cn("px-3 py-2 tabular-nums", b._balance > 0 && "text-destructive font-medium")}>{peso(b._balance)}</td>
                 <td className="px-3 py-2 tabular-nums">{peso(b._interestPaid)}</td>
                 <td className={cn("px-3 py-2 tabular-nums", b._interestDue > 0 && "text-destructive font-medium")}>{peso(b._interestDue)}</td>
+                <td className={cn("px-3 py-2 tabular-nums", b._creditBalance > 0 && "text-success font-medium")}>{peso(b._creditBalance ?? 0)}</td>
                 <td className="px-3 py-2 capitalize">{b.status}</td>
                 <td className="px-3 py-2 text-right">
                   <Button asChild size="sm" variant="ghost"><Link to="/lender/outsiders/$id" params={{ id: b.id }}>View</Link></Button>

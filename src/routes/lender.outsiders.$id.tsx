@@ -13,6 +13,7 @@ import { peso, formatDate } from "@/lib/format";
 import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { computeLoanState } from "@/lib/loan-math";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -63,9 +64,10 @@ function OutsiderProfile() {
       acc.principal += Number(l.principal);
       acc.principalPaid += pp;
       acc.intPaid += ip;
+      acc.credit += computeLoanState(l, ps, new Date()).creditBalance;
       return acc;
     },
-    { principal: 0, principalPaid: 0, intPaid: 0 },
+    { principal: 0, principalPaid: 0, intPaid: 0, credit: 0 },
   );
   const balance = Math.max(0, totals.principal - totals.principalPaid);
 
@@ -83,6 +85,7 @@ function OutsiderProfile() {
         <Summary label="Loan Principal" value={peso(totals.principal)} />
         <Summary label="Balance" value={peso(balance)} tone={balance > 0 ? "negative" : undefined} />
         <Summary label="Interest Collected" value={peso(totals.intPaid)} />
+        <Summary label="Principal Overpayment Credit" value={peso(totals.credit)} />
         <Summary label="Active Loans" value={String(loans.filter((l) => l.status !== "paid").length)} />
       </section>
 
@@ -216,6 +219,7 @@ function OutsiderLoanCard({ loan, onChange }: { loan: any; onChange: () => void 
   const interestDue = Math.max(0, me * remaining * rate - iPaid);
   const interestThisMonth = remaining * rate;
   const nextDate = nextInterestDate(loan.loan_date, today);
+  const creditBalance = computeLoanState(loan, payments, today).creditBalance;
 
   const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), principal_paid: 0, interest_paid: 0, notes: "" });
   const addP = useMutation({
@@ -271,6 +275,11 @@ function OutsiderLoanCard({ loan, onChange }: { loan: any; onChange: () => void 
         <Stat label="Interest Due Now" value={peso(interestDue)} tone={interestDue > 0 ? "negative" : undefined} />
         <Stat label="Interest This Month" value={peso(interestThisMonth)} />
       </div>
+      {creditBalance > 0 && (
+        <div className="mt-2 rounded-md bg-success/10 px-3 py-1.5 text-xs text-success">
+          Principal Overpayment Credit: <span className="font-semibold">{peso(creditBalance)}</span> · owed back to the borrower, settled manually.
+        </div>
+      )}
 
       <form onSubmit={(e) => { e.preventDefault(); addP.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[140px_150px_150px_1fr_auto]">
         <Input type="date" value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} required />
