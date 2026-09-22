@@ -59,11 +59,12 @@ function MemberProfile() {
   const loanBalance = Math.max(0, principal - principalPaid);
   const interestPaid = loans.reduce((s, l) => s + (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0), 0);
   const today = new Date();
-  let interestDue = 0; let advanceInterest = 0;
+  let interestDue = 0; let advanceInterest = 0; let creditBalance = 0;
   for (const l of loans) {
     const st = computeLoanState(l, l.loan_payments ?? [], today);
     interestDue += st.interestDue;
     advanceInterest += st.advanceInterest;
+    creditBalance += st.creditBalance;
   }
 
   return (
