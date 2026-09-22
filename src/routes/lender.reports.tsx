@@ -113,6 +113,7 @@ function ReportsPage() {
         <ReportCard title="Overdue Borrowers" href="/lender/overdue" value={overdue.toString()} description="Loans currently marked overdue." />
         <ReportCard title="Interest Collected" href="/lender/payments" value={peso(totals.interestPaid + ot.interestCollected)} description="All interest revenue from member and outsider loans." />
         <ReportCard title="Contribution Summary" href="/lender/contributions" value={peso(totals.totalCollected)} description="Total member contributions to the fund." />
+        <ReportCard title="Principal Overpayment Credit" href="/lender/payments" value={peso(overpaymentCredit)} description="Principal paid beyond balances — owed back to borrowers, settled manually." />
       </div>
     </div>
   );
