@@ -9,17 +9,18 @@ import { peso, formatDate } from "@/lib/format";
 import {
   TrendingUp, Landmark, Database,
   UserPlus2, ArrowUp, ArrowDown, Receipt, ChevronDown, Filter,
-  Banknote, PiggyBank, LineChart as LineChartIcon,
+  Banknote, PiggyBank, LineChart as LineChartIcon, AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  PieChart, Pie, Cell, ResponsiveContainer, Tooltip,
+  PieChart, Pie, Cell, Sector, ResponsiveContainer, Tooltip,
   AreaChart, Area, XAxis, YAxis, CartesianGrid,
 } from "recharts";
 import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import brandLogo from "@/assets/best-duo-sinking-fund-logo.svg";
+import { computeLoanState } from "@/lib/loan-math";
 
 import { pageMeta } from "@/lib/seo";
 
@@ -46,6 +47,7 @@ function AdminOverview() {
   const { data: personalLoans = [], isLoading: personalLoading } = useQuery<any[]>({ queryKey: ["personalLoans"], queryFn: () => personalFn() as any });
   const { data: bundle, isLoading: bundleLoading } = useQuery<any>({ queryKey: ["reportsBundle"], queryFn: () => bundleFn() as any });
   const [growthMode, setGrowthMode] = useState<"yearly" | "monthly">("monthly");
+  const [activeSlice, setActiveSlice] = useState<number | undefined>();
 
   const seedMut = useMutation({
     mutationFn: () => seedFn({}),
@@ -128,6 +130,38 @@ function AdminOverview() {
     });
   }, [bundle, growthMode]);
 
+  const overdueSummary = useMemo(() => {
+    if (!bundle) return { count: 0, amountAtRisk: 0 };
+    const memberPayments = new Map<string, any[]>();
+    for (const payment of bundle.payments ?? []) {
+      const rows = memberPayments.get(payment.loan_id) ?? [];
+      rows.push(payment);
+      memberPayments.set(payment.loan_id, rows);
+    }
+    const outsiderPayments = new Map<string, any[]>();
+    for (const payment of bundle.outsiderPayments ?? []) {
+      const rows = outsiderPayments.get(payment.outsider_loan_id) ?? [];
+      rows.push(payment);
+      outsiderPayments.set(payment.outsider_loan_id, rows);
+    }
+    const today = new Date();
+    let count = 0;
+    let amountAtRisk = 0;
+    for (const loan of bundle.loans ?? []) {
+      if (loan.status !== "overdue") continue;
+      const state = computeLoanState(loan, memberPayments.get(loan.id) ?? [], today);
+      count += 1;
+      amountAtRisk += state.remaining + state.interestDue;
+    }
+    for (const loan of bundle.outsiderLoans ?? []) {
+      if (loan.status !== "overdue") continue;
+      const state = computeLoanState(loan, outsiderPayments.get(loan.id) ?? [], today);
+      count += 1;
+      amountAtRisk += state.remaining + state.interestDue;
+    }
+    return { count, amountAtRisk };
+  }, [bundle]);
+
   if (isLoading || personalLoading || bundleLoading) return <DashboardSkeleton />;
 
   if (error || !data) return <div className="text-sm text-destructive">{(error as Error)?.message || "Failed"}</div>;
@@ -201,8 +235,8 @@ function AdminOverview() {
             </div>
           </div>
 
-          {/* 3 mini-stat cards */}
-          <div className="grid gap-4 sm:grid-cols-3">
+          {/* Summary cards */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <MiniStat
               label="Available Balance"
               value={peso(availableBal)}
@@ -223,6 +257,15 @@ function AdminOverview() {
               icon={TrendingUp}
               pct={pctInt}
               barClass="bg-gradient-primary"
+            />
+            <MiniStat
+              label="Overdue Loans"
+              value={String(overdueSummary.count)}
+              hint={`${peso(overdueSummary.amountAtRisk)} at risk`}
+              icon={AlertTriangle}
+              pct={overdueSummary.count > 0 ? 100 : 0}
+              barClass="bg-destructive"
+              tone="destructive"
             />
           </div>
 
@@ -279,10 +322,16 @@ function AdminOverview() {
                     <PieChart>
                       <defs>
                         {PIE_COLORS.map((c, i) => (
-                          <radialGradient key={i} id={`pieGlow-${i}`} cx="50%" cy="50%" r="70%">
-                            <stop offset="0%" stopColor={c} stopOpacity={1} />
-                            <stop offset="100%" stopColor={c} stopOpacity={0.5} />
-                          </radialGradient>
+                          <g key={i}>
+                            <radialGradient id={`pieGlow-${i}`} cx="42%" cy="32%" r="72%">
+                              <stop offset="0%" stopColor={c} stopOpacity={1} />
+                              <stop offset="100%" stopColor={c} stopOpacity={0.5} />
+                            </radialGradient>
+                            <radialGradient id={`pieBase-${i}`} cx="50%" cy="30%" r="78%">
+                              <stop offset="0%" stopColor={c} stopOpacity={0.42} />
+                              <stop offset="100%" stopColor={c} stopOpacity={0.16} />
+                            </radialGradient>
+                          </g>
                         ))}
                         <filter id="pieGlowFilter" x="-30%" y="-30%" width="160%" height="160%">
                           <feGaussianBlur stdDeviation="3" result="blur" />
@@ -291,7 +340,33 @@ function AdminOverview() {
                             <feMergeNode in="SourceGraphic" />
                           </feMerge>
                         </filter>
+                        <filter id="pieActiveFilter" x="-40%" y="-40%" width="180%" height="180%">
+                          <feGaussianBlur stdDeviation="5" result="activeBlur" />
+                          <feMerge>
+                            <feMergeNode in="activeBlur" />
+                            <feMergeNode in="SourceGraphic" />
+                          </feMerge>
+                        </filter>
                       </defs>
+                      <Pie
+                        data={pieData}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius="67%"
+                        outerRadius="98%"
+                        paddingAngle={3}
+                        cy="53%"
+                        stroke="none"
+                        fill="var(--muted)"
+                        isAnimationActive={false}
+                        legendType="none"
+                        tooltipType="none"
+                        pointerEvents="none"
+                      >
+                        {pieData.map((_, i) => (
+                          <Cell key={`base-${i}`} fill={`url(#pieBase-${i})`} />
+                        ))}
+                      </Pie>
                       <Pie
                         data={pieData}
                         dataKey="value"
@@ -302,9 +377,34 @@ function AdminOverview() {
                         stroke="var(--card)"
                         strokeWidth={2}
                         filter="url(#pieGlowFilter)"
+                        activeIndex={activeSlice}
+                        activeShape={(props: any) => (
+                          <Sector
+                            {...props}
+                            outerRadius={Number(props.outerRadius) + 6}
+                            fill={props.fill}
+                            stroke="var(--card)"
+                            strokeWidth={2}
+                            filter="url(#pieActiveFilter)"
+                          />
+                        )}
+                        onMouseEnter={(_, index) => setActiveSlice(index)}
+                        onMouseLeave={() => setActiveSlice(undefined)}
+                        onClick={(_, index) => setActiveSlice((current) => current === index ? undefined : index)}
+                        isAnimationActive
+                        animationBegin={80}
+                        animationDuration={900}
+                        animationEasing="ease-out"
                       >
                         {pieData.map((_, i) => (
-                          <Cell key={i} fill={`url(#pieGlow-${i})`} />
+                          <Cell
+                            key={i}
+                            fill={`url(#pieGlow-${i})`}
+                            tabIndex={0}
+                            aria-label={`${pieData[i].name}: ${peso(pieData[i].value)}`}
+                            onFocus={() => setActiveSlice(i)}
+                            onBlur={() => setActiveSlice(undefined)}
+                          />
                         ))}
                       </Pie>
                       <Tooltip
@@ -476,21 +576,25 @@ function compact(n: number) {
 }
 
 function MiniStat({
-  label, value, icon: Icon, pct, barClass,
+  label, value, hint, icon: Icon, pct, barClass, tone,
 }: {
-  label: string; value: string; icon: any; pct: number; barClass: string;
+  label: string; value: string; hint?: string; icon: any; pct: number; barClass: string; tone?: "destructive";
 }) {
   return (
-    <div className="relative min-w-0 overflow-hidden rounded-lg border border-border bg-card p-5 shadow-card">
+    <div className={cn(
+      "relative min-w-0 overflow-hidden rounded-lg border bg-card p-5 shadow-card",
+      tone === "destructive" ? "border-destructive/40" : "border-border",
+    )}>
       <div className="flex items-start justify-between">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
-        <div className="grid h-8 w-8 place-items-center rounded-lg bg-muted/50 text-muted-foreground">
+        <p className={cn("text-[11px] font-semibold uppercase tracking-wider", tone === "destructive" ? "text-destructive" : "text-muted-foreground")}>{label}</p>
+        <div className={cn("grid h-8 w-8 place-items-center rounded-lg", tone === "destructive" ? "bg-destructive/15 text-destructive" : "bg-muted/50 text-muted-foreground")}>
           <Icon className="h-4 w-4" />
         </div>
       </div>
-      <p className="mt-3 break-words text-xl font-bold tracking-tight tabular-nums xl:text-2xl">{value}</p>
+      <p className={cn("mt-3 break-words text-xl font-bold tracking-tight tabular-nums xl:text-2xl", tone === "destructive" && "text-destructive")}>{value}</p>
+      {hint && <p className="mt-1 truncate text-[11px] text-muted-foreground">{hint}</p>}
       <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
-        <div className={cn("h-full rounded-full", barClass)} style={{ width: `${Math.max(6, pct)}%` }} />
+        <div className={cn("h-full rounded-full", barClass)} style={{ width: `${pct === 0 ? 0 : Math.max(6, pct)}%` }} />
       </div>
     </div>
   );
@@ -512,8 +616,8 @@ function DashboardSkeleton() {
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]" aria-label="Loading dashboard">
       <div className="space-y-5">
         <Skeleton className="h-52 w-full rounded-lg" />
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[0, 1, 2].map((item) => <Skeleton key={item} className="h-32 rounded-lg" />)}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-32 rounded-lg" />)}
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           <Skeleton className="h-64 rounded-lg" />

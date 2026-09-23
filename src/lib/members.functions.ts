@@ -269,6 +269,7 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   const { computeLoanState } = await import("./loan-math");
 
   type Reminder = {
+    borrowerId: string;
     name: string;
     type: "Member Borrower" | "Outsider Borrower";
     referredBy?: string | null;
@@ -294,6 +295,7 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
     if (st.remaining <= 0) continue;
     const nm: any = memberById.get(ln.member_id);
     reminders.push({
+      borrowerId: ln.member_id,
       name: nm?.name ?? "—", type: "Member Borrower",
       principal: Number(ln.principal), loanDate: ln.loan_date,
       nextInterestDate: nextInterestDate(ln.loan_date, today),
@@ -315,6 +317,7 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
     outsiderInterestDueTotal += st.interestDue;
     const ob2: any = outsiderById.get(ln.outsider_id);
     reminders.push({
+      borrowerId: ln.outsider_id,
       name: ob2?.name ?? "—", type: "Outsider Borrower",
       referredBy: ob2?.referred_by_name ?? null,
       principal: Number(ln.principal), loanDate: ln.loan_date,
