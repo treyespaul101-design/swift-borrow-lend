@@ -9,17 +9,18 @@ import { peso, formatDate } from "@/lib/format";
 import {
   TrendingUp, Landmark, Database,
   UserPlus2, ArrowUp, ArrowDown, Receipt, ChevronDown, Filter,
-  Banknote, PiggyBank, LineChart as LineChartIcon,
+  Banknote, PiggyBank, LineChart as LineChartIcon, AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  PieChart, Pie, Cell, ResponsiveContainer, Tooltip,
+  PieChart, Pie, Cell, Sector, ResponsiveContainer, Tooltip,
   AreaChart, Area, XAxis, YAxis, CartesianGrid,
 } from "recharts";
 import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import brandLogo from "@/assets/best-duo-sinking-fund-logo.svg";
+import { computeLoanState } from "@/lib/loan-math";
 
 import { pageMeta } from "@/lib/seo";
 
@@ -46,6 +47,7 @@ function AdminOverview() {
   const { data: personalLoans = [], isLoading: personalLoading } = useQuery<any[]>({ queryKey: ["personalLoans"], queryFn: () => personalFn() as any });
   const { data: bundle, isLoading: bundleLoading } = useQuery<any>({ queryKey: ["reportsBundle"], queryFn: () => bundleFn() as any });
   const [growthMode, setGrowthMode] = useState<"yearly" | "monthly">("monthly");
+  const [activeSlice, setActiveSlice] = useState<number | undefined>();
 
   const seedMut = useMutation({
     mutationFn: () => seedFn({}),
@@ -128,6 +130,38 @@ function AdminOverview() {
     });
   }, [bundle, growthMode]);
 
+  const overdueSummary = useMemo(() => {
+    if (!bundle) return { count: 0, amountAtRisk: 0 };
+    const memberPayments = new Map<string, any[]>();
+    for (const payment of bundle.payments ?? []) {
+      const rows = memberPayments.get(payment.loan_id) ?? [];
+      rows.push(payment);
+      memberPayments.set(payment.loan_id, rows);
+    }
+    const outsiderPayments = new Map<string, any[]>();
+    for (const payment of bundle.outsiderPayments ?? []) {
+      const rows = outsiderPayments.get(payment.outsider_loan_id) ?? [];
+      rows.push(payment);
+      outsiderPayments.set(payment.outsider_loan_id, rows);
+    }
+    const today = new Date();
+    let count = 0;
+    let amountAtRisk = 0;
+    for (const loan of bundle.loans ?? []) {
+      if (loan.status !== "overdue") continue;
+      const state = computeLoanState(loan, memberPayments.get(loan.id) ?? [], today);
+      count += 1;
+      amountAtRisk += state.remaining + state.interestDue;
+    }
+    for (const loan of bundle.outsiderLoans ?? []) {
+      if (loan.status !== "overdue") continue;
+      const state = computeLoanState(loan, outsiderPayments.get(loan.id) ?? [], today);
+      count += 1;
+      amountAtRisk += state.remaining + state.interestDue;
+    }
+    return { count, amountAtRisk };
+  }, [bundle]);
+
   if (isLoading || personalLoading || bundleLoading) return <DashboardSkeleton />;
 
   if (error || !data) return <div className="text-sm text-destructive">{(error as Error)?.message || "Failed"}</div>;
@@ -201,8 +235,8 @@ function AdminOverview() {
             </div>
           </div>
 
-          {/* 3 mini-stat cards */}
-          <div className="grid gap-4 sm:grid-cols-3">
+          {/* Summary cards */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <MiniStat
               label="Available Balance"
               value={peso(availableBal)}
@@ -223,6 +257,15 @@ function AdminOverview() {
               icon={TrendingUp}
               pct={pctInt}
               barClass="bg-gradient-primary"
+            />
+            <MiniStat
+              label="Overdue Loans"
+              value={String(overdueSummary.count)}
+              hint={`${peso(overdueSummary.amountAtRisk)} at risk`}
+              icon={AlertTriangle}
+              pct={overdueSummary.count > 0 ? 100 : 0}
+              barClass="bg-destructive"
+              tone="destructive"
             />
           </div>
 
@@ -296,15 +339,59 @@ function AdminOverview() {
                         data={pieData}
                         dataKey="value"
                         nameKey="name"
+                        innerRadius="67%"
+                        outerRadius="98%"
+                        paddingAngle={3}
+                        cy="53%"
+                        stroke="none"
+                        fill="var(--muted)"
+                        isAnimationActive={false}
+                        legendType="none"
+                        tooltipType="none"
+                        pointerEvents="none"
+                      >
+                        {pieData.map((_, i) => (
+                          <Cell key={`base-${i}`} fill={`url(#pieBase-${i})`} />
+                        ))}
+                      </Pie>
+                      <Pie
+                        data={pieData}
+                        dataKey="value"
+                        nameKey="name"
                         innerRadius="68%"
                         outerRadius="95%"
                         paddingAngle={3}
                         stroke="var(--card)"
                         strokeWidth={2}
                         filter="url(#pieGlowFilter)"
+                        activeIndex={activeSlice}
+                        activeShape={(props: any) => (
+                          <Sector
+                            {...props}
+                            outerRadius={Number(props.outerRadius) + 6}
+                            fill={props.fill}
+                            stroke="var(--card)"
+                            strokeWidth={2}
+                            filter="url(#pieActiveFilter)"
+                          />
+                        )}
+                        onMouseEnter={(_, index) => setActiveSlice(index)}
+                        onMouseLeave={() => setActiveSlice(undefined)}
+                        onClick={(_, index) => setActiveSlice((current) => current === index ? undefined : index)}
+                        isAnimationActive
+                        animationBegin={80}
+                        animationDuration={900}
+                        animationEasing="ease-out"
                       >
                         {pieData.map((_, i) => (
-                          <Cell key={i} fill={`url(#pieGlow-${i})`} />
+                          <Cell
+                            key={i}
+                            fill={`url(#pieGlow-${i})`}
+                            tabIndex={0}
+                            aria-label={`${pieData[i].name}: ${peso(pieData[i].value)}`}
+                            onFocus={() => setActiveSlice(i)}
+                            onBlur={() => setActiveSlice(undefined)}
+                          />
                         ))}
                       </Pie>
                       <Tooltip

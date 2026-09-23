@@ -12,8 +12,9 @@ import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { useCurrentUser, useSignOut } from "@/lib/use-auth";
 import { useTheme } from "@/lib/theme";
-import { listMembers } from "@/lib/members.functions";
+import { getAdminOverview, listMembers } from "@/lib/members.functions";
 import { listOutsiders } from "@/lib/outsiders.functions";
+import { formatDate, peso } from "@/lib/format";
 import brandLogo from "@/assets/best-duo-sinking-fund-logo.svg";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
@@ -281,11 +282,32 @@ function ThemeToggle({ mode, toggle }: { mode: "light" | "dark"; toggle: () => v
 function NotificationsBell() {
   const membersFn = useServerFn(listMembers);
   const outsidersFn = useServerFn(listOutsiders);
+  const overviewFn = useServerFn(getAdminOverview);
   const { data: members = [] } = useQuery<any[]>({ queryKey: ["members"], queryFn: () => membersFn() as any });
   const { data: outsiders = [] } = useQuery<any[]>({ queryKey: ["outsiders"], queryFn: () => outsidersFn() as any });
+  const { data: overview } = useQuery<any>({ queryKey: ["adminOverview"], queryFn: () => overviewFn() as any });
 
   const items = useMemo(() => {
-    const list: { icon: any; label: string; hint: string; to?: string }[] = [];
+    const list: { icon: any; label: string; hint: string; to: string; alert?: boolean }[] = [];
+    const today = new Date();
+    const soon = new Date(today);
+    soon.setDate(soon.getDate() + 7);
+    const todayISO = today.toISOString().slice(0, 10);
+    const soonISO = soon.toISOString().slice(0, 10);
+    const reminders = ((overview?.interestReminders ?? []) as any[])
+      .filter((r) => Number(r.interestDue) > 0 || r.nextInterestDate <= soonISO)
+      .slice(0, 4);
+    reminders.forEach((r) => {
+      const outsider = r.type === "Outsider Borrower";
+      const overdue = r.nextInterestDate <= todayISO;
+      list.push({
+        icon: overdue ? AlertTriangle : BellRing,
+        label: `${r.name} · ${peso(r.interestDue)}`,
+        hint: `${outsider ? "Outsider" : "Member"} · ${overdue ? "Overdue" : "Due"} ${formatDate(r.nextInterestDate)}`,
+        to: outsider ? `/lender/outsiders/${r.borrowerId}` : `/lender/members/${r.borrowerId}`,
+        alert: overdue,
+      });
+    });
     outsiders.slice(0, 3).forEach((o: any) =>
       list.push({ icon: UserPlus2, label: `Outsider: ${o.name}`, hint: "Recent borrower activity", to: `/lender/outsiders/${o.id}` }),
     );
@@ -293,7 +315,7 @@ function NotificationsBell() {
       list.push({ icon: Users, label: `Member: ${m.name}`, hint: "Check reminders and loans", to: `/lender/members/${m.id}` }),
     );
     return list.slice(0, 6);
-  }, [members, outsiders]);
+  }, [members, outsiders, overview]);
 
   return (
     <DropdownMenu>
@@ -311,15 +333,15 @@ function NotificationsBell() {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
-        <DropdownMenuLabel>Recent activity</DropdownMenuLabel>
+        <DropdownMenuLabel>Notifications</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {items.length === 0 && (
           <div className="px-3 py-6 text-center text-xs text-muted-foreground">No notifications</div>
         )}
         {items.map((it, i) => (
           <DropdownMenuItem key={i} asChild>
-            <Link to={it.to ?? "/lender"} className="flex items-start gap-2">
-              <it.icon className="mt-0.5 h-4 w-4 text-primary" />
+            <Link to={it.to} className="flex items-start gap-2">
+              <it.icon className={cn("mt-0.5 h-4 w-4", it.alert ? "text-destructive" : "text-primary")} />
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium">{it.label}</div>
                 <div className="truncate text-[11px] text-muted-foreground">{it.hint}</div>
