@@ -295,7 +295,7 @@ function NotificationsBell() {
     const todayISO = today.toISOString().slice(0, 10);
     const soonISO = soon.toISOString().slice(0, 10);
     const reminders = ((overview?.interestReminders ?? []) as any[])
-      .filter((r) => Number(r.interestDue) > 0 || r.nextInterestDate <= soonISO)
+      .filter((r) => Number(r.interestDue) > 0 && r.nextInterestDate <= soonISO)
       .slice(0, 4);
     reminders.forEach((r) => {
       const outsider = r.type === "Outsider Borrower";
