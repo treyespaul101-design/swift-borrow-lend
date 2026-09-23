@@ -321,7 +321,7 @@ function NotificationsBell() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="relative hidden rounded-xl border border-border bg-muted/40 p-2.5 text-muted-foreground hover:text-foreground sm:inline-flex"
+          className="relative inline-flex rounded-xl border border-border bg-muted/40 p-2.5 text-muted-foreground hover:text-foreground"
           aria-label="Notifications"
         >
           <Bell className="h-4 w-4" />
