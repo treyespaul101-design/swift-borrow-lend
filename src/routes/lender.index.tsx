@@ -322,15 +322,28 @@ function AdminOverview() {
                     <PieChart>
                       <defs>
                         {PIE_COLORS.map((c, i) => (
-                          <radialGradient key={i} id={`pieGlow-${i}`} cx="50%" cy="50%" r="70%">
-                            <stop offset="0%" stopColor={c} stopOpacity={1} />
-                            <stop offset="100%" stopColor={c} stopOpacity={0.5} />
-                          </radialGradient>
+                          <g key={i}>
+                            <radialGradient id={`pieGlow-${i}`} cx="42%" cy="32%" r="72%">
+                              <stop offset="0%" stopColor={c} stopOpacity={1} />
+                              <stop offset="100%" stopColor={c} stopOpacity={0.5} />
+                            </radialGradient>
+                            <radialGradient id={`pieBase-${i}`} cx="50%" cy="30%" r="78%">
+                              <stop offset="0%" stopColor={c} stopOpacity={0.42} />
+                              <stop offset="100%" stopColor={c} stopOpacity={0.16} />
+                            </radialGradient>
+                          </g>
                         ))}
                         <filter id="pieGlowFilter" x="-30%" y="-30%" width="160%" height="160%">
                           <feGaussianBlur stdDeviation="3" result="blur" />
                           <feMerge>
                             <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                          </feMerge>
+                        </filter>
+                        <filter id="pieActiveFilter" x="-40%" y="-40%" width="180%" height="180%">
+                          <feGaussianBlur stdDeviation="5" result="activeBlur" />
+                          <feMerge>
+                            <feMergeNode in="activeBlur" />
                             <feMergeNode in="SourceGraphic" />
                           </feMerge>
                         </filter>
@@ -563,21 +576,25 @@ function compact(n: number) {
 }
 
 function MiniStat({
-  label, value, icon: Icon, pct, barClass,
+  label, value, hint, icon: Icon, pct, barClass, tone,
 }: {
-  label: string; value: string; icon: any; pct: number; barClass: string;
+  label: string; value: string; hint?: string; icon: any; pct: number; barClass: string; tone?: "destructive";
 }) {
   return (
-    <div className="relative min-w-0 overflow-hidden rounded-lg border border-border bg-card p-5 shadow-card">
+    <div className={cn(
+      "relative min-w-0 overflow-hidden rounded-lg border bg-card p-5 shadow-card",
+      tone === "destructive" ? "border-destructive/40" : "border-border",
+    )}>
       <div className="flex items-start justify-between">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
-        <div className="grid h-8 w-8 place-items-center rounded-lg bg-muted/50 text-muted-foreground">
+        <p className={cn("text-[11px] font-semibold uppercase tracking-wider", tone === "destructive" ? "text-destructive" : "text-muted-foreground")}>{label}</p>
+        <div className={cn("grid h-8 w-8 place-items-center rounded-lg", tone === "destructive" ? "bg-destructive/15 text-destructive" : "bg-muted/50 text-muted-foreground")}>
           <Icon className="h-4 w-4" />
         </div>
       </div>
-      <p className="mt-3 break-words text-xl font-bold tracking-tight tabular-nums xl:text-2xl">{value}</p>
+      <p className={cn("mt-3 break-words text-xl font-bold tracking-tight tabular-nums xl:text-2xl", tone === "destructive" && "text-destructive")}>{value}</p>
+      {hint && <p className="mt-1 truncate text-[11px] text-muted-foreground">{hint}</p>}
       <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
-        <div className={cn("h-full rounded-full", barClass)} style={{ width: `${Math.max(6, pct)}%` }} />
+        <div className={cn("h-full rounded-full", barClass)} style={{ width: `${pct === 0 ? 0 : Math.max(6, pct)}%` }} />
       </div>
     </div>
   );
@@ -599,8 +616,8 @@ function DashboardSkeleton() {
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]" aria-label="Loading dashboard">
       <div className="space-y-5">
         <Skeleton className="h-52 w-full rounded-lg" />
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[0, 1, 2].map((item) => <Skeleton key={item} className="h-32 rounded-lg" />)}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-32 rounded-lg" />)}
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           <Skeleton className="h-64 rounded-lg" />
