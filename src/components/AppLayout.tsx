@@ -122,7 +122,6 @@ export function AppLayout() {
         { to: "/lender/reminders", label: "Interest Reminders", icon: BellRing },
         { to: "/lender/overdue", label: "Overdue Loans", icon: AlertTriangle },
         { to: "/lender/reports", label: "Reports & Analytics", icon: BarChart3 },
-        { to: "/lender/ask", label: "Ask the Ledger", icon: Sparkles },
       ],
     },
     {
