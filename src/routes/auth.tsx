@@ -1,14 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { ShieldCheck, User, Sun, Moon } from "lucide-react";
+import { ShieldCheck, User, Sun, Moon, KeyRound } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { lookupMemberAccess } from "@/lib/auth.functions";
+import { lookupMemberAccess, lookupOutsiderAccess } from "@/lib/auth.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme";
-import { setAdminAccess, setMemberAccess } from "@/lib/use-auth";
+import { setAdminAccess, setMemberAccess, setOutsiderAccess } from "@/lib/use-auth";
 import brandLogo from "@/assets/best-duo-sinking-fund-logo.svg";
 
 import { pageMeta } from "@/lib/seo";
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type Tab = "member" | "admin";
+type Tab = "member" | "borrower" | "admin";
 
 function AuthPage() {
   const [tab, setTab] = useState<Tab>("member");
@@ -38,8 +38,8 @@ function AuthPage() {
         <p className="mt-1 text-sm text-muted-foreground">Sign in to your account</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-1 rounded-md border border-border bg-card p-1">
-        {(["member", "admin"] as Tab[]).map((t) => (
+      <div className="grid grid-cols-3 gap-1 rounded-md border border-border bg-card p-1">
+        {(["member", "borrower", "admin"] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -54,9 +54,51 @@ function AuthPage() {
       </div>
 
       <div className="rounded-lg border border-border bg-card p-6 shadow-sm">
-        {tab === "member" ? <MemberForm /> : <AdminForm />}
+        {tab === "member" ? <MemberForm /> : tab === "borrower" ? <OutsiderForm /> : <AdminForm />}
       </div>
     </div>
+  );
+}
+
+function OutsiderForm() {
+  const fn = useServerFn(lookupOutsiderAccess);
+  const navigate = useNavigate();
+  const [code, setCode] = useState("");
+  const [status, setStatus] = useState<{ tone: "success" | "error"; message: string } | null>(null);
+  const mut = useMutation({
+    mutationFn: (v: { code: string }) => fn({ data: v }),
+    onSuccess: (res) => {
+      if (!res.ok) { setStatus({ tone: "error", message: res.message }); return; }
+      setOutsiderAccess(res.outsider);
+      setStatus({ tone: "success", message: res.message });
+      window.setTimeout(() => navigate({ to: "/borrower", replace: true }), 250);
+    },
+  });
+  return (
+    <form
+      onSubmit={(e) => { e.preventDefault(); setStatus(null); mut.mutate({ code }); }}
+      className="space-y-3"
+    >
+      <div className="relative">
+        <KeyRound className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          placeholder="Borrower Access Code (e.g. OBX7K2QP)"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          className="pl-8"
+          autoComplete="username"
+          maxLength={20}
+        />
+      </div>
+      <Button type="submit" className="w-full" disabled={mut.isPending || code.trim().length < 4}>
+        {mut.isPending ? "Checking access code…" : "View My Loans"}
+      </Button>
+      {mut.error && <p className="text-sm text-destructive">{(mut.error as Error).message}</p>}
+      {status && (
+        <p className={cn("text-sm", status.tone === "success" ? "text-success" : "text-destructive")}>{status.message}</p>
+      )}
+      <p className="text-center text-xs text-muted-foreground">For non-member borrowers. Ask the lender for your access code.</p>
+    </form>
   );
 }
 

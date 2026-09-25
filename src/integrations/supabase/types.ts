@@ -249,6 +249,7 @@ export type Database = {
       }
       outsider_borrowers: {
         Row: {
+          access_code: string | null
           address: string | null
           contact: string | null
           created_at: string
@@ -263,6 +264,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          access_code?: string | null
           address?: string | null
           contact?: string | null
           created_at?: string
@@ -277,6 +279,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          access_code?: string | null
           address?: string | null
           contact?: string | null
           created_at?: string
