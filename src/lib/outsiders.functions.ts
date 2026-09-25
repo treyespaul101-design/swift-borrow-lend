@@ -72,8 +72,10 @@ export const listOutsiders = createServerFn({ method: "GET" }).handler(async () 
         if (!nextDate || ndStr < nextDate) nextDate = ndStr;
       }
     }
+    const { access_code: _omit, ...safe } = b;
+    void _omit;
     return {
-      ...b,
+      ...safe,
       _principal: principal,
       _balance: Math.max(0, principal - principalPaid),
       _interestPaid: intPaid,
@@ -101,15 +103,38 @@ export const getOutsider = createServerFn({ method: "POST" })
     return { borrower, loans: loans ?? [] };
   });
 
+function makeAccessCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  return "OB" + Array.from(bytes, (b) => chars[b % chars.length]).join("");
+}
+
 export const addOutsider = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => borrowerInput.parse(d))
   .handler(async ({ data }) => {
     const admin = await requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin.from("outsider_borrowers").insert(data as any).select().single();
+    const { data: row, error } = await supabaseAdmin
+      .from("outsider_borrowers")
+      .insert({ ...(data as any), access_code: makeAccessCode() })
+      .select()
+      .single();
     if (error) throw new Error(error.message);
     await log(admin, "Added outsider borrower", `${data.name}`);
     return row;
+  });
+
+export const regenerateOutsiderCode = createServerFn({ method: "POST" })
+  .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const admin = await requireAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const code = makeAccessCode();
+    const { error } = await supabaseAdmin.from("outsider_borrowers").update({ access_code: code } as any).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await log(admin, "Regenerated outsider access code", data.id);
+    return { access_code: code };
   });
 
 export const updateOutsider = createServerFn({ method: "POST" })
