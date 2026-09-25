@@ -28,33 +28,49 @@ export function readStoredAuth(): CurrentUser {
     }
   }
 
+  if (role === "outsider") {
+    const outsiderId = window.localStorage.getItem("outsiderId");
+    const outsiderCode = window.localStorage.getItem("outsiderCode");
+    if (outsiderId && outsiderCode) return { kind: "outsider", outsiderId, outsiderCode };
+  }
+
   return null;
+}
+
+const ALL_KEYS = ["userRole", "adminLoggedIn", "memberId", "memberCode", "outsiderId", "outsiderCode"];
+function wipe() {
+  for (const k of ALL_KEYS) window.localStorage.removeItem(k);
 }
 
 export function setMemberAccess(member: { memberId: string; memberCode: string }) {
   if (typeof window === "undefined") return;
+  wipe();
   window.localStorage.setItem("userRole", "member");
   window.localStorage.setItem("memberId", member.memberId);
   window.localStorage.setItem("memberCode", member.memberCode);
-  window.localStorage.removeItem("adminLoggedIn");
+  emitAuthChanged();
+}
+
+export function setOutsiderAccess(o: { outsiderId: string; outsiderCode: string }) {
+  if (typeof window === "undefined") return;
+  wipe();
+  window.localStorage.setItem("userRole", "outsider");
+  window.localStorage.setItem("outsiderId", o.outsiderId);
+  window.localStorage.setItem("outsiderCode", o.outsiderCode);
   emitAuthChanged();
 }
 
 export function setAdminAccess() {
   if (typeof window === "undefined") return;
+  wipe();
   window.localStorage.setItem("userRole", "admin");
   window.localStorage.setItem("adminLoggedIn", "true");
-  window.localStorage.removeItem("memberId");
-  window.localStorage.removeItem("memberCode");
   emitAuthChanged();
 }
 
 export function clearAccess() {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem("userRole");
-  window.localStorage.removeItem("adminLoggedIn");
-  window.localStorage.removeItem("memberId");
-  window.localStorage.removeItem("memberCode");
+  wipe();
   emitAuthChanged();
 }
 

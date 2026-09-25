@@ -3,7 +3,7 @@ import {
   Users, LogOut, Menu, X, LayoutDashboard, UserPlus2, Heart,
   Receipt, BellRing, AlertTriangle, BarChart3,
   FileSpreadsheet, History, Search, Bell,
-  PanelLeftClose, PanelLeftOpen, Sun, Moon, MoreVertical,
+  PanelLeftClose, PanelLeftOpen, Sun, Moon, MoreVertical, Sparkles,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -46,7 +46,7 @@ export function AppLayout() {
   };
 
   const isAdmin = user?.kind === "admin";
-  const isMember = user?.kind === "member";
+  const isMember = user?.kind === "member" || user?.kind === "outsider";
   const isAuthRoute = pathname === "/auth";
   const isAdminRoute = pathname === "/lender" || pathname.startsWith("/lender/");
   const isBorrowerRoute = pathname === "/borrower" || pathname.startsWith("/borrower/");
@@ -65,7 +65,7 @@ export function AppLayout() {
       return;
     }
     if (isAdminRoute && !isAdmin) { navigate({ to: "/auth", replace: true }); return; }
-    if (isBorrowerRoute && !(isMember && user?.memberCode)) navigate({ to: "/auth", replace: true });
+    if (isBorrowerRoute && !isMember) navigate({ to: "/auth", replace: true });
   }, [isLoading, user, isMember, isAdmin, pathname, isAuthRoute, isAdminRoute, isBorrowerRoute, isSetPinRoute, navigate]);
 
   if (isLoading) {
@@ -76,7 +76,8 @@ export function AppLayout() {
   }
   if (!user) return null;
 
-  if (isMember) {
+  if (user.kind === "member" || user.kind === "outsider") {
+    const who = user.kind === "member" ? `Member · ${user.memberCode}` : `Borrower · ${user.outsiderCode}`;
     return (
       <div className="min-h-screen text-foreground">
         <header className="sticky top-0 z-40 border-b border-border bg-background/70 backdrop-blur-xl">
@@ -90,7 +91,7 @@ export function AppLayout() {
             </Link>
             <div className="flex items-center gap-3">
               <ThemeToggle mode={mode} toggle={toggle} />
-              <span className="hidden text-xs text-muted-foreground sm:inline">Member · {user.memberCode}</span>
+              <span className="hidden text-xs text-muted-foreground sm:inline">{who}</span>
               <button onClick={signOut} className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-foreground/5 hover:text-foreground">
                 <LogOut className="h-4 w-4" /> Sign out
               </button>
@@ -121,6 +122,7 @@ export function AppLayout() {
         { to: "/lender/reminders", label: "Interest Reminders", icon: BellRing },
         { to: "/lender/overdue", label: "Overdue Loans", icon: AlertTriangle },
         { to: "/lender/reports", label: "Reports & Analytics", icon: BarChart3 },
+        { to: "/lender/ask", label: "Ask the Ledger", icon: Sparkles },
       ],
     },
     {
