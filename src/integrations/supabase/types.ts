@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -23,6 +23,7 @@ export type Database = {
           member_id: string | null
           notes: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_username: string
@@ -57,6 +58,7 @@ export type Database = {
           password_salt: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -82,6 +84,7 @@ export type Database = {
           member_id: string
           notes: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -118,6 +121,7 @@ export type Database = {
           notes: string | null
           principal_paid: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -160,6 +164,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           due_date?: string | null
@@ -213,6 +218,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contact?: string | null
           created_at?: string
@@ -263,6 +269,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_code?: string | null
           address?: string | null
@@ -313,6 +320,7 @@ export type Database = {
           outsider_loan_id: string
           principal_paid: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -354,6 +362,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fund_cycle_end?: string | null
@@ -398,6 +407,7 @@ export type Database = {
           principal_paid: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -438,6 +448,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           borrower_name: string
           created_at?: string
