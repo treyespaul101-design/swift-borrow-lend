@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-async function requireAdmin() { return "admin"; }
 async function log(admin: string, action: string, notes?: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin.from("activity_log").insert({ admin_username: admin, action, member_id: null, notes });
@@ -34,7 +33,7 @@ const borrowerInput = z.object({
 });
 
 export const listOutsiders = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdmin();
+  await (await import("./authorization.server")).requireAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [{ data: borrowers }, { data: loans }, { data: pays }] = await Promise.all([
     supabaseAdmin.from("outsider_borrowers").select("*").order("name"),
@@ -93,7 +92,7 @@ export const getOutsider = createServerFn({ method: "POST" })
 
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
-    await requireAdmin();
+    await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: borrower }, { data: loans }] = await Promise.all([
       supabaseAdmin.from("outsider_borrowers").select("*").eq("id", data.id).maybeSingle(),
@@ -105,7 +104,7 @@ export const getOutsider = createServerFn({ method: "POST" })
 
 function makeAccessCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = new Uint8Array(6);
+  const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
   return "OB" + Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }
@@ -113,7 +112,7 @@ function makeAccessCode() {
 export const addOutsider = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => borrowerInput.parse(d))
   .handler(async ({ data }) => {
-    const admin = await requireAdmin();
+    const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin
       .from("outsider_borrowers")
@@ -128,7 +127,7 @@ export const addOutsider = createServerFn({ method: "POST" })
 export const regenerateOutsiderCode = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
-    const admin = await requireAdmin();
+    const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const code = makeAccessCode();
     const { error } = await supabaseAdmin.from("outsider_borrowers").update({ access_code: code } as any).eq("id", data.id);
@@ -140,7 +139,7 @@ export const regenerateOutsiderCode = createServerFn({ method: "POST" })
 export const updateOutsider = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => borrowerInput.partial().extend({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
-    const admin = await requireAdmin();
+    const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { id, ...patch } = data;
     const { error } = await supabaseAdmin.from("outsider_borrowers").update(patch as any).eq("id", id);
@@ -151,12 +150,9 @@ export const updateOutsider = createServerFn({ method: "POST" })
 
 export const deleteOutsider = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("outsider_borrowers").delete().eq("id", data.id);
-    await log(admin, "Deleted outsider borrower", data.id);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });
 
 // ----- outsider loans -----
@@ -173,7 +169,7 @@ export const addOutsiderLoan = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data }) => {
-    const admin = await requireAdmin();
+    const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const payload = { ...data, fund_cycle_end: data.fund_cycle_end || defaultFundCycleEnd(data.loan_date), notes: data.notes ?? null };
     const { data: row, error } = await supabaseAdmin.from("outsider_loans").insert(payload as any).select().single();
@@ -194,24 +190,16 @@ export const updateOutsiderLoan = createServerFn({ method: "POST" })
       notes: z.string().max(1000).optional().nullable(),
     }).parse(d),
   )
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { id, ...patch } = data;
-    const { error } = await supabaseAdmin.from("outsider_loans").update(patch as any).eq("id", id);
-    if (error) throw new Error(error.message);
-    await log(admin, "Updated outsider loan", id);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });
 
 export const deleteOutsiderLoan = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("outsider_loans").delete().eq("id", data.id);
-    await log(admin, "Deleted outsider loan", data.id);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });
 
 async function refreshOutsiderLoanStatus(supabaseAdmin: any, loanId: string) {
@@ -238,7 +226,7 @@ export const addOutsiderPayment = createServerFn({ method: "POST" })
     }).refine((v) => v.principal_paid > 0 || v.interest_paid > 0, "Enter principal or interest amount").parse(d),
   )
   .handler(async ({ data }) => {
-    const admin = await requireAdmin();
+    const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("outsider_loan_payments").insert({
       outsider_loan_id: data.outsider_loan_id, date: data.date,
@@ -261,27 +249,14 @@ export const updateOutsiderPayment = createServerFn({ method: "POST" })
       notes: z.string().max(500).optional().nullable(),
     }).parse(d),
   )
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { id, ...patch } = data;
-    const { data: row, error } = await supabaseAdmin
-      .from("outsider_loan_payments").update(patch as any).eq("id", id)
-      .select("outsider_loan_id").single();
-    if (error) throw new Error(error.message);
-    await refreshOutsiderLoanStatus(supabaseAdmin, (row as any).outsider_loan_id);
-    await log(admin, "Edited outsider payment", id);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });
 
 export const deleteOutsiderPayment = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin.from("outsider_loan_payments").select("outsider_loan_id").eq("id", data.id).single();
-    await supabaseAdmin.from("outsider_loan_payments").delete().eq("id", data.id);
-    if (row?.outsider_loan_id) await refreshOutsiderLoanStatus(supabaseAdmin, row.outsider_loan_id);
-    await log(admin, "Deleted outsider payment", data.id);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });

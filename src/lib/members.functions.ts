@@ -1,10 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-async function requireAdmin() {
-  return "admin";
-}
-
 async function logAction(admin: string, action: string, memberId: string | null, notes?: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin.from("activity_log").insert({
@@ -17,35 +13,24 @@ async function logAction(admin: string, action: string, memberId: string | null,
 
 // ---------- Member self ----------
 export const getMyDashboard = createServerFn({ method: "POST" })
-  .inputValidator((d: { memberId: string; memberCode: string }) =>
-    z.object({ memberId: z.string().uuid(), memberCode: z.string().trim().min(1).max(40) }).parse(d),
-  )
-  .handler(async ({ data }) => {
+  .inputValidator((d: unknown) => z.object({}).parse(d ?? {}))
+  .handler(async () => {
+    const { requireIdentity } = await import("./authorization.server");
+    const identity = await requireIdentity("member");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const id = data.memberId;
-    const [{ data: member }, { data: contributions }, { data: loans }, { data: referredOutsiders }] = await Promise.all([
-      supabaseAdmin.from("members").select("*").eq("id", id).eq("member_code", data.memberCode.toUpperCase()).maybeSingle(),
+    const id = identity.id;
+    const [m, c, l] = await Promise.all([
+      supabaseAdmin.from("members").select("id, member_code, name, contact, regular_amount, starting_balance, status, notes").eq("id", id).single(),
       supabaseAdmin.from("contributions").select("*").eq("member_id", id).order("date", { ascending: false }),
       supabaseAdmin.from("loans").select("*, loan_payments(*)").eq("member_id", id).order("loan_date", { ascending: false }),
-      supabaseAdmin
-        .from("outsider_borrowers")
-        .select("id, name, relationship, status, outsider_loans(id, principal, status, outsider_loan_payments(principal_paid))")
-        .eq("referred_by_member_id", id),
     ]);
-    if (!member) throw new Error("Member not found");
-    delete (member as any).pin_hash;
-    delete (member as any).pin_salt;
-    return {
-      member,
-      contributions: contributions ?? [],
-      loans: loans ?? [],
-      referredOutsiders: referredOutsiders ?? [],
-    };
+    if (m.error || c.error || l.error) throw new Error("Unable to load your account. Please try again.");
+    return { member: m.data, contributions: c.data ?? [], loans: l.data ?? [], referredOutsiders: [] };
   });
 
 // ---------- Admin listing (with aggregates for mobile-friendly table) ----------
 export const listMembers = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdmin();
+  await (await import("./authorization.server")).requireAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [{ data: members }, { data: contributions }, { data: loans }, { data: pays }] = await Promise.all([
     supabaseAdmin.from("members").select("id, member_code, name, contact, regular_amount, status, last_login, pin_is_temporary, starting_balance").order("name"),
@@ -75,7 +60,7 @@ export const listMembers = createServerFn({ method: "GET" }).handler(async () =>
 export const getAdminMember = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
-    await requireAdmin();
+    await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: member }, { data: contributions }, { data: loans }, { data: referredOutsiders }] = await Promise.all([
       supabaseAdmin.from("members").select("*").eq("id", data.id).maybeSingle(),
@@ -115,7 +100,7 @@ const memberInput = z.object({
 export const addMember = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => memberInput.parse(d))
   .handler(async ({ data }) => {
-    const admin = await requireAdmin();
+    const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { generateMemberCode } = await import("./crypto.server");
 
@@ -150,7 +135,7 @@ export const addMember = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(error.message);
     await logAction(admin, "Added new member", inserted.id, `${inserted.name} (${inserted.member_code})`);
-    return inserted;
+    return (await import("./security")).withoutCredentials(inserted);
   });
 
 export const updateMember = createServerFn({ method: "POST" })
@@ -169,7 +154,7 @@ export const updateMember = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data }) => {
-    const admin = await requireAdmin();
+    const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { id, member_code, ...rest } = data;
     const patch: Record<string, unknown> = { ...rest };
@@ -193,24 +178,21 @@ export const updateMember = createServerFn({ method: "POST" })
 export const resetMemberPin = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
-    const admin = await requireAdmin();
+    const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin
       .from("members")
-      .update({ pin_is_temporary: true, pin_hash: "", pin_salt: "" })
+      .update({ access_code: crypto.randomUUID().replaceAll("-", "") })
       .eq("id", data.id);
-    await logAction(admin, "Reset member PIN", data.id);
+    await logAction(admin, "Regenerated private member access code", data.id);
     return { ok: true };
   });
 
 export const deleteMember = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("members").delete().eq("id", data.id);
-    await logAction(admin, "Deleted member", null, `id=${data.id}`);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });
 
 // ---------- Helpers ----------
@@ -230,7 +212,7 @@ function nextInterestDate(loanDate: string, today: Date) {
 
 // ---------- Admin overview ----------
 export const getAdminOverview = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdmin();
+  await (await import("./authorization.server")).requireAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const [m, c, l, p, ob, ol, op] = await Promise.all([
@@ -364,7 +346,7 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
 
 // ---------- Full export for Excel backup ----------
 export const getBackupData = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdmin();
+  await (await import("./authorization.server")).requireAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [m, c, l, p, ob, ol, op] = await Promise.all([
     supabaseAdmin.from("members").select("id, member_code, name, contact, regular_amount, starting_balance, status, notes, created_at").order("name"),

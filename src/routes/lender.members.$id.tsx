@@ -76,6 +76,15 @@ function MemberProfile() {
       </div>
 
       <MemberInfoSection member={m} onChange={refresh} />
+      <section className="rounded-lg border border-border bg-card p-5">
+        <h2 className="font-semibold">Private Member Access Code</h2>
+        <p className="mt-2 break-all font-mono text-sm">{m.access_code}</p>
+        <p className="mt-2 text-xs text-muted-foreground">Share only with this member. The visible member code is not a sign-in credential.</p>
+        <Button className="mt-3" onClick={async () => {
+          try { await navigator.clipboard.writeText(m.access_code); toast.success("Private access code copied"); }
+          catch { toast.error("Could not copy the access code"); }
+        }}><Copy className="mr-2 h-4 w-4" />Copy Private Code</Button>
+      </section>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <SummaryCard label="Total Paid" value={peso(totalPaid)} tone="positive" />
@@ -199,7 +208,7 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
 
   const reset = useMutation({
     mutationFn: () => resetFn({ data: { id: member.id } }),
-    onSuccess: () => { toast.success("PIN reset to 0000"); onChange(); },
+    onSuccess: () => { toast.success("Private code regenerated to 0000"); onChange(); },
   });
   const del = useMutation({
     mutationFn: () => delFn({ data: { id: member.id } }),
@@ -231,7 +240,7 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
             </Button>
             <span className="capitalize">· {member.status}</span>
             <span>· Last login {member.last_login ? formatDate(member.last_login) : "—"}</span>
-            <span>· PIN {member.pin_is_temporary ? "is temporary (0000)" : "is set by member"}</span>
+            <span>· Private access-code sign-in</span>
           </div>
         </div>
       </div>
@@ -241,7 +250,7 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
         <Field label="Member code"><Input value={form.member_code} onChange={(e) => setForm({ ...form, member_code: e.target.value.toUpperCase() })} /></Field>
         <Field label="Contact"><Input value={form.contact} onChange={(e) => setForm({ ...form, contact: e.target.value })} /></Field>
         <Field label="Regular contribution"><Input type="number" step="0.01" value={form.regular_amount} onChange={(e) => setForm({ ...form, regular_amount: Number(e.target.value) })} /></Field>
-        <Field label="Starting balance"><Input type="number" step="0.01" value={form.starting_balance} onChange={(e) => setForm({ ...form, starting_balance: Number(e.target.value) })} /></Field>
+        <Field label="Starting balance"><Input disabled type="number" step="0.01" value={form.starting_balance} onChange={(e) => setForm({ ...form, starting_balance: Number(e.target.value) })} /></Field>
         <Field label="Status">
           <select className="h-9 w-full rounded-md border border-input bg-card px-2 text-sm" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as any })}>
             <option value="active">Active</option>
@@ -256,7 +265,7 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
       <div className="mt-4 flex flex-wrap gap-2">
         <Button onClick={() => update.mutate()} disabled={update.isPending}><Save className="mr-1 h-4 w-4" /> Save changes</Button>
         <Button variant="outline" onClick={() => reset.mutate()} disabled={reset.isPending}>
-          <KeyRound className="mr-1 h-4 w-4" /> Reset PIN to 0000
+          <KeyRound className="mr-1 h-4 w-4" /> Regenerate Private Code
         </Button>
         <ConfirmDelete
           title="Delete this member?"

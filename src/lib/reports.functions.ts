@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 export const getReportsBundle = createServerFn({ method: "GET" }).handler(async () => {
+  await (await import("./authorization.server")).requireAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const [m, c, l, p, ob, ol, op, log] = await Promise.all([

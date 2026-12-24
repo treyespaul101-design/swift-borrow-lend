@@ -7,87 +7,89 @@ export type CurrentUser =
   | { kind: "admin"; username: string }
   | null;
 
-export const lookupMemberAccess = createServerFn({ method: "POST" })
-  .inputValidator((d: { code: string }) =>
-    z.object({ code: z.string().trim().min(1).max(40) }).parse(d),
-  )
+export const loginAdmin = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ username: z.string().trim().min(1).max(80), password: z.string().min(1).max(256) }).parse(d))
   .handler(async ({ data }) => {
+    const auth = await import("./authorization.server");
+    const keys = await auth.takeLoginAttempts("admin", data.username);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { verifyPin } = await import("./crypto.server");
+    const { data: row, error } = await supabaseAdmin.from("admins").select("id, username, password_hash, password_salt").eq("username", data.username).maybeSingle();
+    if (error) throw new Error("Sign-in is unavailable. Please try again.");
+    // Preserve existing credentials; never accept the old browser-only passcode.
+    const valid = await verifyPin(data.password, row?.password_salt ?? "invalid", row?.password_hash ?? "0".repeat(64));
+    if (!row || !valid) return { ok: false as const, message: "Invalid username or password." };
+    await auth.clearLoginAttempts(keys);
+    await auth.startVerifiedSession("admin", row);
+    return { ok: true as const, message: "Admin login success" };
+  });
 
-    const code = data.code.trim().toUpperCase();
-    const { count } = await supabaseAdmin.from("members").select("id", { count: "exact", head: true });
-
-    if ((count ?? 0) === 0) {
-      return {
-        ok: false as const,
-        message: "No member data found, please import seed data first",
-      };
-    }
-
-    const { data: member } = await supabaseAdmin
-      .from("members")
-      .select("id, member_code, status")
-      .eq("member_code", code)
-      .maybeSingle();
-
-    if (!member || (member.status ?? "").toLowerCase() === "inactive") {
-      return { ok: false as const, message: "Member code not found." };
-    }
-
-    await supabaseAdmin.from("members").update({ last_login: new Date().toISOString() }).eq("id", member.id);
-
-    return {
-      ok: true as const,
-      message: "Member login success",
-      member: { memberId: member.id, memberCode: member.member_code },
-    };
+export const lookupMemberAccess = createServerFn({ method: "POST" })
+  .inputValidator((d: { code: string }) => z.object({ code: z.string().trim().min(1).max(80) }).parse(d))
+  .handler(async ({ data }) => {
+    const auth = await import("./authorization.server");
+    const code = data.code.trim().toLowerCase();
+    const keys = await auth.takeLoginAttempts("member", code);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: member, error } = await supabaseAdmin.from("members").select("id, member_code, status, access_code").eq("access_code", code).maybeSingle();
+    if (error) throw new Error("Sign-in is unavailable. Please try again.");
+    if (!member || member.status === "inactive") return { ok: false as const, message: "Invalid access code." };
+    await auth.clearLoginAttempts(keys);
+    await auth.startVerifiedSession("member", member);
+    return { ok: true as const, message: "Member login success", member: { memberId: member.id, memberCode: member.member_code } };
   });
 
 export const lookupOutsiderAccess = createServerFn({ method: "POST" })
-  .inputValidator((d: { code: string }) =>
-    z.object({ code: z.string().trim().min(4).max(40) }).parse(d),
-  )
+  .inputValidator((d: { code: string }) => z.object({ code: z.string().trim().min(1).max(80) }).parse(d))
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const auth = await import("./authorization.server");
     const code = data.code.trim().toUpperCase();
-    const { data: row } = await supabaseAdmin
-      .from("outsider_borrowers")
-      .select("id, access_code, status")
-      .eq("access_code" as any, code)
-      .maybeSingle();
-    const r = row as any;
-    if (!r || (r.status ?? "").toLowerCase() === "inactive") {
-      return { ok: false as const, message: "Access code not found." };
-    }
-    return {
-      ok: true as const,
-      message: "Borrower login success",
-      outsider: { outsiderId: r.id as string, outsiderCode: r.access_code as string },
-    };
+    const keys = await auth.takeLoginAttempts("outsider", code);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin.from("outsider_borrowers").select("id, name, access_code, status").eq("access_code", code).maybeSingle();
+    if (error) throw new Error("Sign-in is unavailable. Please try again.");
+    if (!row || row.status === "inactive") return { ok: false as const, message: "Invalid access code." };
+    await auth.clearLoginAttempts(keys);
+    await auth.startVerifiedSession("outsider", row);
+    return { ok: true as const, message: "Borrower login success", outsider: { outsiderId: row.id, outsiderCode: row.name } };
   });
 
+export const getCurrentUser = createServerFn({ method: "GET" }).handler(async (): Promise<CurrentUser> => {
+  const { getSession } = await import("./session.server");
+  const session = await getSession();
+  if (!session.data.kind) return null;
+  const { requireIdentity } = await import("./authorization.server");
+  let identity;
+  try { identity = await requireIdentity(); } catch { await session.clear(); return null; }
+  if (identity.kind === "admin") return { kind: "admin", username: identity.username! };
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  if (identity.kind === "member") {
+    const { data, error } = await supabaseAdmin.from("members").select("member_code").eq("id", identity.id).single();
+    if (error) throw new Error("Unable to load your account.");
+    return { kind: "member", memberId: identity.id, memberCode: data.member_code };
+  }
+  const { data, error } = await supabaseAdmin.from("outsider_borrowers").select("name").eq("id", identity.id).single();
+  if (error) throw new Error("Unable to load your account.");
+  return { kind: "outsider", outsiderId: identity.id, outsiderCode: data.name };
+});
+
+export const logout = createServerFn({ method: "POST" }).handler(async () => {
+  const { getSession } = await import("./session.server");
+  await (await getSession()).clear();
+  return { ok: true };
+});
+
 export const getOutsiderDashboard = createServerFn({ method: "POST" })
-  .inputValidator((d: { outsiderId: string; outsiderCode: string }) =>
-    z.object({ outsiderId: z.string().uuid(), outsiderCode: z.string().trim().min(4).max(40) }).parse(d),
-  )
-  .handler(async ({ data }) => {
+  .inputValidator((d: unknown) => z.object({}).parse(d ?? {}))
+  .handler(async () => {
+    const { requireIdentity } = await import("./authorization.server");
+    const identity = await requireIdentity("outsider");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin
-      .from("outsider_borrowers")
-      .select("id, name, contact, status, access_code")
-      .eq("id", data.outsiderId)
-      .maybeSingle();
-    const b = row as any;
-    if (!b || b.access_code !== data.outsiderCode.toUpperCase() || (b.status ?? "").toLowerCase() === "inactive") {
-      throw new Error("Access denied. Please sign in again.");
-    }
-    const { data: loans } = await supabaseAdmin
-      .from("outsider_loans")
+    const { data: borrower, error } = await supabaseAdmin.from("outsider_borrowers").select("id, name, contact, status").eq("id", identity.id).single();
+    if (error) throw new Error("Unable to load your account.");
+    const { data: loans, error: loansError } = await supabaseAdmin.from("outsider_loans")
       .select("id, principal, loan_date, fund_cycle_end, monthly_interest_rate, status, outsider_loan_payments(id, date, principal_paid, interest_paid, notes)")
-      .eq("outsider_id", b.id)
-      .order("loan_date", { ascending: false });
-    return {
-      borrower: { id: b.id, name: b.name, contact: b.contact, status: b.status, code: b.access_code },
-      loans: (loans ?? []).map((l: any) => ({ ...l, payments: l.outsider_loan_payments ?? [] })),
-    };
+      .eq("outsider_id", identity.id).order("loan_date", { ascending: false });
+    if (loansError) throw new Error("Unable to load your loans.");
+    return { borrower, loans: (loans ?? []).map(l => ({ ...l, payments: l.outsider_loan_payments ?? [] })) };
   });

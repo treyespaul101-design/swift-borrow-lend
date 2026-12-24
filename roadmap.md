@@ -1,19 +1,8 @@
-## Current work
-- [x] Add dimensional Fund Breakdown interactions and animation
-- [x] Add overdue dashboard stat and interest-due notifications
-- [x] Track and display principal overpayment credit balances
+## Ordered request — December 24, 2026
+- [ ] Part 1: Verify shared signed admin sessions, own-data borrower sessions, sign-in limits, private credentials, and public-key denial.
+- [ ] Part 2: Audit and unify calculations; test Philippine dates, contribution expectations, fund availability, credits and loan status. Report seed-rate discrepancy without changing stored rates; resolve unclear business rules.
+- [ ] Part 3: Add 2026 fund year, close preview, backup, immutable snapshots, carry-forward and Past Years. Do not run close.
+- [ ] Part 4: Complete outsider portal/profile codes, payment links, printable statements and Fund Breakdown table/copy.
+- [ ] Part 5: Corporate visual polish, sharp logo/favicon, consistent charts, accessible buttons and 360px layout checks.
 
-## Pending backlog
-- [ ] Polish Fund Breakdown, add read-only table, and Copy Summary
-- [ ] Add outsider borrower portal access and accurate loan figures
-- [ ] Add payment-recording entry point from the Payments ledger
-- [ ] Add lender-only streamed financial Q&A
-
-### Progress (Sep 25)
-- [x] Outsider access code in database, generated on create, regenerate function, hidden from lists
-- [x] Borrower tab on sign-in; outsider sessions reach borrower portal
-- [ ] Borrower page: render outsider loans via computeLoanState + credit + prominent next due
-- [ ] Show/copy access code on outsider profile
-- [ ] Fund Breakdown table + Copy Summary
-- [ ] Payments ledger Record Payment links + loan anchors
-- [ ] Ask the Ledger AI page (server-side, streamed, openai/gpt-6-astra)
+Constraints: additive migrations only; preserve existing financial records and all names; no invented figures; do not publish.

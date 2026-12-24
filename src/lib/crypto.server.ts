@@ -19,7 +19,10 @@ export async function hashPin(pin: string, salt: string): Promise<string> {
 }
 
 export async function verifyPin(pin: string, salt: string, hash: string): Promise<boolean> {
-  return (await hashPin(pin, salt)) === hash;
+  const actual = await hashPin(pin, salt);
+  let difference = actual.length ^ hash.length;
+  for (let i = 0; i < actual.length; i++) difference |= actual.charCodeAt(i) ^ (hash.charCodeAt(i) || 0);
+  return difference === 0;
 }
 
 export function generateMemberCode(name: string, existing: Set<string>): string {

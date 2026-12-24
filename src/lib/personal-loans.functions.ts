@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-async function requireAdmin() { return "admin"; }
 async function log(admin: string, action: string, notes?: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin.from("activity_log").insert({ admin_username: admin, action, member_id: null, notes });
@@ -19,7 +18,7 @@ const loanInput = z.object({
 });
 
 export const listPersonalLoans = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdmin();
+  await (await import("./authorization.server")).requireAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const sb = supabaseAdmin as any;
   const [{ data: loans }, { data: pays }] = await Promise.all([
@@ -37,7 +36,7 @@ export const listPersonalLoans = createServerFn({ method: "GET" }).handler(async
 export const getPersonalLoan = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
-    await requireAdmin();
+    await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const sb = supabaseAdmin as any;
     const { data: loan } = await sb.from("personal_loans").select("*, personal_loan_payments(*)").eq("id", data.id).maybeSingle();
@@ -48,7 +47,7 @@ export const getPersonalLoan = createServerFn({ method: "POST" })
 export const addPersonalLoan = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => loanInput.parse(d))
   .handler(async ({ data }) => {
-    const admin = await requireAdmin();
+    const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const sb = supabaseAdmin as any;
     const { data: row, error } = await sb.from("personal_loans").insert({
@@ -66,26 +65,16 @@ export const addPersonalLoan = createServerFn({ method: "POST" })
 
 export const updatePersonalLoan = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => loanInput.partial().extend({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const sb = supabaseAdmin as any;
-    const { id, ...patch } = data;
-    const { error } = await sb.from("personal_loans").update(patch).eq("id", id);
-    if (error) throw new Error(error.message);
-    await log(admin, "Updated personal loan", id);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });
 
 export const deletePersonalLoan = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const sb = supabaseAdmin as any;
-    await sb.from("personal_loans").delete().eq("id", data.id);
-    await log(admin, "Deleted personal loan", data.id);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });
 
 async function refreshStatus(sb: any, loanId: string) {
@@ -109,7 +98,7 @@ export const addPersonalPayment = createServerFn({ method: "POST" })
     notes: z.string().max(500).optional().nullable(),
   }).parse(d))
   .handler(async ({ data }) => {
-    const admin = await requireAdmin();
+    const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const sb = supabaseAdmin as any;
     const { error } = await sb.from("personal_loan_payments").insert({
@@ -131,27 +120,14 @@ export const updatePersonalPayment = createServerFn({ method: "POST" })
     principal_paid: z.number().min(0).optional(),
     notes: z.string().max(500).optional().nullable(),
   }).parse(d))
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const sb = supabaseAdmin as any;
-    const { id, ...patch } = data;
-    const { data: row, error } = await sb.from("personal_loan_payments").update(patch).eq("id", id).select("personal_loan_id").single();
-    if (error) throw new Error(error.message);
-    await refreshStatus(sb, row.personal_loan_id);
-    await log(admin, "Updated personal payment", id);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });
 
 export const deletePersonalPayment = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const sb = supabaseAdmin as any;
-    const { data: row } = await sb.from("personal_loan_payments").select("personal_loan_id").eq("id", data.id).single();
-    await sb.from("personal_loan_payments").delete().eq("id", data.id);
-    if (row?.personal_loan_id) await refreshStatus(sb, row.personal_loan_id);
-    await log(admin, "Deleted personal payment", data.id);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });

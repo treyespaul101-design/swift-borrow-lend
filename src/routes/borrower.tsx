@@ -24,7 +24,7 @@ function MyDashboard() {
     enabled: !!member,
     queryFn: async () => {
       if (!member) throw new Error("Not signed in");
-      return fn({ data: { memberId: member.memberId, memberCode: member.memberCode } });
+      return fn({ data: {} });
     },
   });
 

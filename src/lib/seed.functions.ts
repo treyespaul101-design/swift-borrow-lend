@@ -1,11 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
-async function requireAdmin() {
-  return "admin";
-}
-
 export const importSeedData = createServerFn({ method: "POST" }).handler(async () => {
-  const admin = await requireAdmin();
+  const admin = await (await import("./authorization.server")).requireAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { generateMemberCode } = await import("./crypto.server");
   const seedModule = await import("@/data/seed.json");

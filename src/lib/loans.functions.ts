@@ -1,9 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-async function requireAdmin() {
-  return "admin";
-}
 async function log(admin: string, action: string, memberId: string | null, notes?: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin.from("activity_log").insert({ admin_username: admin, action, member_id: memberId, notes });
@@ -42,7 +39,7 @@ export const addLoan = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data }) => {
-    const admin = await requireAdmin();
+    const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const payload = {
       member_id: data.member_id,
@@ -73,30 +70,16 @@ export const updateLoan = createServerFn({ method: "POST" })
       })
       .parse(d),
   )
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { id, ...patch } = data;
-    const { data: row, error } = await supabaseAdmin
-      .from("loans")
-      .update(patch as any)
-      .eq("id", id)
-      .select("member_id")
-      .single();
-    if (error) throw new Error(error.message);
-    await log(admin, "Updated loan", row.member_id);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });
 
 export const deleteLoan = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin.from("loans").select("member_id").eq("id", data.id).single();
-    await supabaseAdmin.from("loans").delete().eq("id", data.id);
-    await log(admin, "Deleted loan", row?.member_id ?? null);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });
 
 async function refreshLoanStatus(supabaseAdmin: any, loanId: string) {
@@ -127,7 +110,7 @@ export const addLoanPayment = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data }) => {
-    const admin = await requireAdmin();
+    const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: loan } = await supabaseAdmin
       .from("loans")
@@ -163,30 +146,14 @@ export const updateLoanPayment = createServerFn({ method: "POST" })
       })
       .parse(d),
   )
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { id, ...patch } = data;
-    const { data: row, error } = await supabaseAdmin
-      .from("loan_payments")
-      .update(patch as any)
-      .eq("id", id)
-      .select("loan_id, loans!inner(member_id)")
-      .single();
-    if (error) throw new Error(error.message);
-    await refreshLoanStatus(supabaseAdmin, (row as any).loan_id);
-    await log(admin, "Edited loan payment", (row as any)?.loans?.member_id ?? null);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });
 
 export const deleteLoanPayment = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const admin = await requireAdmin();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin.from("loan_payments").select("loan_id").eq("id", data.id).single();
-    await supabaseAdmin.from("loan_payments").delete().eq("id", data.id);
-    if (row?.loan_id) await refreshLoanStatus(supabaseAdmin, row.loan_id);
-    await log(admin, "Deleted loan payment", null, `payment=${data.id}`);
-    return { ok: true };
+  .handler(async () => {
+    await (await import("./authorization.server")).requireAdmin();
+    throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });

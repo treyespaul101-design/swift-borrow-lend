@@ -1,24 +1,21 @@
-import { useSession } from "@tanstack/react-start/server";
+import { useSession, setResponseHeader } from "@tanstack/react-start/server";
 
-export type SessionData =
-  | { kind: "member"; memberId: string }
-  | { kind: "admin"; username: string }
-  | Record<string, never>;
-
-const sessionConfig = {
-  password:
-    process.env.SESSION_SECRET ||
-    "sf-default-session-secret-please-rotate-32chars-xx",
-  name: "sf_session",
-  maxAge: 60 * 60 * 24 * 30,
-  cookie: {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: true,
-    path: "/",
-  },
+export type SessionData = {
+  kind?: "admin" | "member" | "outsider";
+  id?: string;
+  version?: string;
+  expiresAt?: number;
 };
 
 export async function getSession() {
-  return useSession<SessionData>(sessionConfig);
+  const password = process.env["SESSION_SECRET"];
+  if (!password || password.length < 32) throw new Error("Sign-in is unavailable: session secret is not configured.");
+  setResponseHeader("Cache-Control", "no-store");
+  return useSession<SessionData>({
+    password,
+    name: "sf_verified_session_v2",
+    sessionHeader: false,
+    maxAge: 60 * 60 * 8,
+    cookie: { httpOnly: true, sameSite: "none", secure: true, partitioned: true, path: "/" },
+  });
 }

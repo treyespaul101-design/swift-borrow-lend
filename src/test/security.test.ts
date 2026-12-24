@@ -1,0 +1,124 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { assertRole, validateIdentity, withoutCredentials } from "../lib/security";
+import { hashPin, verifyPin } from "../lib/crypto.server";
+
+const state = vi.hoisted(() => ({ data: {} as any, row: null as any, queryError: null as any,
+  clear: vi.fn(async () => {}), update: vi.fn(async () => {}), rpc: vi.fn(async () => ({ data: true, error: null })), from: vi.fn(),
+}));
+vi.mock("../lib/session.server", () => ({ getSession: async () => ({ data: state.data, clear: state.clear, update: state.update }) }));
+vi.mock("@tanstack/react-start/server", () => ({ getRequestHeader: () => "test-address" }));
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: state.from, rpc: state.rpc } }));
+vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
+  let validate = (d: any) => d;
+  const chain = { inputValidator(fn: any) { validate = fn; return chain; }, handler(fn: any) {
+    return (options: any = {}) => fn({ data: validate(options.data) });
+  } }; return chain;
+} }));
+import { credentialVersion, requireAdmin, requireIdentity, startVerifiedSession, takeLoginAttempts } from "../lib/authorization.server";
+import { getMyDashboard } from "../lib/members.functions";
+import { getOutsiderDashboard, loginAdmin, lookupMemberAccess, lookupOutsiderAccess } from "../lib/auth.functions";
+import * as members from "../lib/members.functions";
+import * as loans from "../lib/loans.functions";
+import * as contributions from "../lib/contributions.functions";
+import * as outsiders from "../lib/outsiders.functions";
+import * as personal from "../lib/personal-loans.functions";
+import * as seed from "../lib/seed.functions";
+import * as reports from "../lib/reports.functions";
+
+beforeEach(() => {
+  vi.clearAllMocks(); state.data = {}; state.row = null; state.queryError = null;
+  state.rpc.mockResolvedValue({ data: true, error: null });
+  state.from.mockImplementation(() => {
+    const result = () => Promise.resolve({ data: state.row, error: state.queryError });
+    const q: any = { select: () => q, eq: () => q, in: () => result(), delete: () => q,
+      maybeSingle: result, single: result, order: result };
+    return q;
+  });
+});
+
+it("rejects missing and expired identities, even when a role is supplied", () => {
+  expect(() => validateIdentity({ kind: "admin" })).toThrow();
+  expect(() => validateIdentity({ kind: "admin", id: "a", version: "v", expiresAt: 100 }, 100)).toThrow();
+});
+it("accepts an unexpired verified identity and rejects the wrong role", () => {
+  const identity = validateIdentity({ kind: "member", id: "a", version: "v", expiresAt: 101 }, 100);
+  expect(() => assertRole(identity, "admin")).toThrow("Access denied");
+  expect(() => assertRole(identity, "member")).not.toThrow();
+});
+it("never includes credentials in a safe record", () => {
+  expect(withoutCredentials({ id: "a", access_code: "private", pin_hash: "hash", pin_salt: "salt", password_hash: "hash", password_salt: "salt" })).toEqual({ id: "a" });
+});
+it("verifies stored salted credentials and rejects wrong passwords", async () => {
+  const hash = await hashPin("fixture-password", "fixture-salt");
+  expect(await verifyPin("fixture-password", "fixture-salt", hash)).toBe(true);
+  expect(await verifyPin("wrong-password", "fixture-salt", hash)).toBe(false);
+});
+it("checks the current admin credential version and returns the database username", async () => {
+  state.row = { id: "admin-id", username: "actual-admin", password_hash: "hash", password_salt: "salt" };
+  state.data = { kind: "admin", id: state.row.id, version: await credentialVersion("admin", state.row), expiresAt: Date.now() + 10000 };
+  expect(await requireAdmin()).toBe("actual-admin");
+  state.row.password_hash = "changed";
+  await expect(requireAdmin()).rejects.toThrow("access has changed");
+  expect(state.clear).toHaveBeenCalled();
+});
+it("revokes borrower sessions after code changes or deactivation", async () => {
+  state.row = { id: "member-id", access_code: "old", status: "active" };
+  state.data = { kind: "member", id: state.row.id, version: await credentialVersion("member", state.row), expiresAt: Date.now() + 10000 };
+  expect((await requireIdentity("member")).id).toBe("member-id");
+  state.row.status = "inactive";
+  await expect(requireIdentity("member")).rejects.toThrow();
+  state.row.status = "active"; state.row.access_code = "new";
+  await expect(requireIdentity("member")).rejects.toThrow();
+});
+it("writes only a verified identity and an eight-hour expiry to the server session", async () => {
+  const before = Date.now();
+  await startVerifiedSession("member", { id: "member-id", access_code: "fixture" });
+  const data = state.update.mock.calls[0]?.[0] as any;
+  expect(data.id).toBe("member-id"); expect(data.kind).toBe("member");
+  expect(data.expiresAt).toBeGreaterThanOrEqual(before + 8 * 60 * 60 * 1000);
+  expect(data.access_code).toBeUndefined();
+});
+it("atomically limits address and account attempts, refusing failed limit checks", async () => {
+  await takeLoginAttempts("admin", "owner");
+  expect(state.rpc.mock.calls.map(call => (call as any)[1]._limit)).toEqual([30, 5, 50]);
+  state.rpc.mockResolvedValueOnce({ data: false, error: null });
+  await expect(takeLoginAttempts("admin", "owner")).rejects.toThrow("Too many");
+});
+it("sign-in failure cannot create an admin or borrower session", async () => {
+  await expect((loginAdmin as any)({ data: { username: "unknown", password: "invalid" } })).resolves.toMatchObject({ ok: false });
+  await expect((lookupMemberAccess as any)({ data: { code: "known-public-member-code" } })).resolves.toMatchObject({ ok: false });
+  await expect((lookupOutsiderAccess as any)({ data: { code: "invalid" } })).resolves.toMatchObject({ ok: false });
+  expect(state.update).not.toHaveBeenCalled();
+});
+it("borrower reads ignore browser identities and reject the wrong session role", async () => {
+  state.data = { kind: "outsider", id: "outsider-id", version: "v", expiresAt: Date.now() + 10000 };
+  await expect((getMyDashboard as any)({ data: { memberId: "another-person", memberCode: "known" } })).rejects.toThrow("Access denied");
+  state.data.kind = "member";
+  await expect((getOutsiderDashboard as any)({ data: { outsiderId: "another-person", outsiderCode: "known" } })).rejects.toThrow("Access denied");
+  expect(state.from).not.toHaveBeenCalled();
+});
+
+describe("every admin endpoint enforces authorization", () => {
+  const uuid = "00000000-0000-4000-8000-000000000001";
+  const input = { id: uuid, member_id: uuid, loan_id: uuid, outsider_id: uuid, outsider_loan_id: uuid, personal_loan_id: uuid,
+    name: "Test fixture", borrower_name: "Test fixture", principal: 100, amount: 10, date: "2026-12-15", loan_date: "2026-12-15", principal_paid: 1, interest_paid: 1 };
+  for (const module of [members, loans, contributions, outsiders, personal, seed, reports]) {
+    for (const [name, fn] of Object.entries(module)) {
+      if (name === "getMyDashboard" || typeof fn !== "function") continue;
+      it(`${name} rejects an unsigned caller before reading or writing data`, async () => {
+        await expect((fn as any)({ data: input })).rejects.toThrow("session has expired");
+        expect(state.from).not.toHaveBeenCalled();
+      });
+      it(`${name} rejects a member caller`, async () => {
+        state.data = { kind: "member", id: uuid, version: "v", expiresAt: Date.now() + 10000 };
+        await expect((fn as any)({ data: input })).rejects.toThrow("Access denied");
+        expect(state.from).not.toHaveBeenCalled();
+      });
+      it(`${name} rejects an outsider caller`, async () => {
+        state.data = { kind: "outsider", id: uuid, version: "v", expiresAt: Date.now() + 10000 };
+        await expect((fn as any)({ data: input })).rejects.toThrow("Access denied");
+        expect(state.from).not.toHaveBeenCalled();
+      });
+    }
+  }
+});

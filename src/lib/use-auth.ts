@@ -1,106 +1,49 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import type { CurrentUser } from "@/lib/auth.functions";
+import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
+import { getCurrentUser, logout } from "./auth.functions";
+import type { CurrentUser } from "./auth.functions";
 
-const AUTH_EVENT = "simple-auth-changed";
-
-function emitAuthChanged() {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event(AUTH_EVENT));
-  }
+const AUTH_EVENT = "verified-auth-changed";
+function changed() { window.dispatchEvent(new Event(AUTH_EVENT)); }
+function wipeLegacy() {
+  for (const key of ["userRole", "adminLoggedIn", "memberId", "memberCode", "outsiderId", "outsiderCode"]) window.localStorage.removeItem(key);
 }
-
-export function readStoredAuth(): CurrentUser {
-  if (typeof window === "undefined") return null;
-
-  const role = window.localStorage.getItem("userRole");
-
-  if (role === "admin" && window.localStorage.getItem("adminLoggedIn") === "true") {
-    return { kind: "admin", username: "admin" };
-  }
-
-  if (role === "member") {
-    const memberId = window.localStorage.getItem("memberId");
-    const memberCode = window.localStorage.getItem("memberCode");
-
-    if (memberId && memberCode) {
-      return { kind: "member", memberId, memberCode };
-    }
-  }
-
-  if (role === "outsider") {
-    const outsiderId = window.localStorage.getItem("outsiderId");
-    const outsiderCode = window.localStorage.getItem("outsiderCode");
-    if (outsiderId && outsiderCode) return { kind: "outsider", outsiderId, outsiderCode };
-  }
-
-  return null;
-}
-
-const ALL_KEYS = ["userRole", "adminLoggedIn", "memberId", "memberCode", "outsiderId", "outsiderCode"];
-function wipe() {
-  for (const k of ALL_KEYS) window.localStorage.removeItem(k);
-}
-
-export function setMemberAccess(member: { memberId: string; memberCode: string }) {
-  if (typeof window === "undefined") return;
-  wipe();
-  window.localStorage.setItem("userRole", "member");
-  window.localStorage.setItem("memberId", member.memberId);
-  window.localStorage.setItem("memberCode", member.memberCode);
-  emitAuthChanged();
-}
-
-export function setOutsiderAccess(o: { outsiderId: string; outsiderCode: string }) {
-  if (typeof window === "undefined") return;
-  wipe();
-  window.localStorage.setItem("userRole", "outsider");
-  window.localStorage.setItem("outsiderId", o.outsiderId);
-  window.localStorage.setItem("outsiderCode", o.outsiderCode);
-  emitAuthChanged();
-}
-
-export function setAdminAccess() {
-  if (typeof window === "undefined") return;
-  wipe();
-  window.localStorage.setItem("userRole", "admin");
-  window.localStorage.setItem("adminLoggedIn", "true");
-  emitAuthChanged();
-}
-
-export function clearAccess() {
-  if (typeof window === "undefined") return;
-  wipe();
-  emitAuthChanged();
-}
+// These functions only refresh display state. The server owns identity and permissions.
+export function setMemberAccess(_member: { memberId: string; memberCode: string }) { wipeLegacy(); changed(); }
+export function setOutsiderAccess(_outsider: { outsiderId: string; outsiderCode: string }) { wipeLegacy(); changed(); }
+export function setAdminAccess() { wipeLegacy(); changed(); }
 
 export function useCurrentUser() {
+  const getUser = useServerFn(getCurrentUser);
   const [user, setUser] = useState<CurrentUser>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
+  const [isLoading, setLoading] = useState(true);
   useEffect(() => {
-    const sync = () => {
-      setUser(readStoredAuth());
-      setIsLoading(false);
+    let active = true;
+    wipeLegacy();
+    const sync = async () => {
+      try { const result = await getUser(); if (active) setUser(result); }
+      catch { if (active) setUser(null); }
+      finally { if (active) setLoading(false); }
     };
-
-    sync();
-    window.addEventListener("storage", sync);
+    void sync();
     window.addEventListener(AUTH_EVENT, sync);
-    return () => {
-      window.removeEventListener("storage", sync);
-      window.removeEventListener(AUTH_EVENT, sync);
-    };
-  }, []);
-
+    window.addEventListener("focus", sync);
+    return () => { active = false; window.removeEventListener(AUTH_EVENT, sync); window.removeEventListener("focus", sync); };
+  }, [getUser]);
   return { data: user, isLoading };
 }
 
 export function useSignOut() {
+  const endSession = useServerFn(logout);
   const navigate = useNavigate();
-
-  return () => {
-    clearAccess();
-    navigate({ to: "/auth", replace: true });
+  const qc = useQueryClient();
+  return async () => {
+    await endSession();
+    qc.clear();
+    wipeLegacy();
+    changed();
+    await navigate({ to: "/auth", replace: true });
   };
 }

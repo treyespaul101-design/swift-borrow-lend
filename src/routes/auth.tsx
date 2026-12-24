@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ShieldCheck, User, Sun, Moon, KeyRound } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { lookupMemberAccess, lookupOutsiderAccess } from "@/lib/auth.functions";
+import { lookupMemberAccess, lookupOutsiderAccess, loginAdmin } from "@/lib/auth.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -87,7 +87,7 @@ function OutsiderForm() {
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           className="pl-8"
           autoComplete="username"
-          maxLength={20}
+          maxLength={80}
         />
       </div>
       <Button type="submit" className="w-full" disabled={mut.isPending || code.trim().length < 4}>
@@ -135,12 +135,12 @@ function MemberForm() {
       <div className="relative">
         <User className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Member Code (e.g. ELM4821)"
+          placeholder="Private Member Access Code"
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           className="pl-8"
           autoComplete="username"
-          maxLength={20}
+          maxLength={80}
         />
       </div>
       <Button type="submit" className="w-full" disabled={mut.isPending}>
@@ -152,52 +152,32 @@ function MemberForm() {
           {status.message}
         </p>
       )}
-      <p className="text-center text-xs text-muted-foreground">Use your member code to open your read-only account.</p>
+      <p className="text-center text-xs text-muted-foreground">Ask the lender for your private access code. Your visible member code no longer opens your account.</p>
     </form>
   );
 }
 
 function AdminForm() {
   const navigate = useNavigate();
-  const [passcode, setPasscode] = useState("");
-  const [status, setStatus] = useState<{ tone: "success" | "error"; message: string } | null>(null);
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (passcode === "PAUL2026") {
-          setAdminAccess();
-          setStatus({ tone: "success", message: "Admin login success" });
-          window.setTimeout(() => {
-            navigate({ to: "/lender", replace: true });
-          }, 250);
-          return;
-        }
-
-        setStatus({ tone: "error", message: "Invalid admin passcode." });
-      }}
-      className="space-y-3"
-    >
-      <div className="relative">
-        <ShieldCheck className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="password"
-          placeholder="Admin Passcode"
-          value={passcode}
-          onChange={(e) => setPasscode(e.target.value)}
-          className="pl-8"
-          autoComplete="current-password"
-        />
-      </div>
-      <Button type="submit" className="w-full">
-        Enter Admin Dashboard
-      </Button>
-      {status && (
-        <p className={cn("text-sm", status.tone === "success" ? "text-success" : "text-destructive")}>
-          {status.message}
-        </p>
-      )}
-    </form>
-  );
+  const fn = useServerFn(loginAdmin);
+  const [username, setUsername] = useState("admin");
+  const [password, setPassword] = useState("");
+  const mut = useMutation({
+    mutationFn: () => fn({ data: { username, password } }),
+    onSuccess: async (result) => {
+      if (!result.ok) return;
+      setAdminAccess();
+      await navigate({ to: "/lender", replace: true });
+    },
+  });
+  return <form onSubmit={e => { e.preventDefault(); mut.mutate(); }} className="space-y-3">
+    <Input aria-label="Admin username" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" />
+    <Input aria-label="Admin password" type="password" placeholder="Admin password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" />
+    <Button type="submit" className="w-full" disabled={mut.isPending || !username || !password}>
+      {mut.isPending ? "Checking credentials…" : "Enter Admin Dashboard"}
+    </Button>
+    {mut.data && !mut.data.ok && <p role="alert" className="text-sm text-destructive">{mut.data.message}</p>}
+    {mut.error && <p role="alert" className="text-sm text-destructive">{mut.error.message}</p>}
+    <p className="text-xs text-muted-foreground">Use your existing administrator password, not the former browser passcode.</p>
+  </form>;
 }
