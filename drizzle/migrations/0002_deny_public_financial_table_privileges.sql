@@ -1,0 +1,2 @@
+REVOKE ALL ON TABLE public.outsider_borrowers, public.outsider_loans, public.outsider_loan_payments, public.personal_loans, public.personal_loan_payments, public.sign_in_attempts FROM anon, authenticated;
+GRANT ALL ON TABLE public.outsider_borrowers, public.outsider_loans, public.outsider_loan_payments, public.personal_loans, public.personal_loan_payments, public.sign_in_attempts TO service_role;

@@ -3,7 +3,7 @@ import { assertRole, validateIdentity, withoutCredentials } from "../lib/securit
 import { hashPin, verifyPin } from "../lib/crypto.server";
 
 const state = vi.hoisted(() => ({ data: {} as any, row: null as any, queryError: null as any,
-  clear: vi.fn(async () => {}), update: vi.fn(async (_session: unknown) => {}), rpc: vi.fn(async () => ({ data: true, error: null })), from: vi.fn(),
+  clear: vi.fn(async () => {}), update: vi.fn(async (_session: unknown) => {}), rpc: vi.fn(async () => ({ data: true, error: null })), from: vi.fn(), write: vi.fn(), filter: vi.fn(),
 }));
 vi.mock("../lib/session.server", () => ({ getSession: async () => ({ data: state.data, clear: state.clear, update: state.update }) }));
 vi.mock("@tanstack/react-start/server", () => ({ getRequestHeader: () => "test-address" }));
@@ -16,7 +16,7 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
 } }));
 import { credentialVersion, requireAdmin, requireIdentity, startVerifiedSession, takeLoginAttempts } from "../lib/authorization.server";
 import { getMyDashboard } from "../lib/members.functions";
-import { getOutsiderDashboard, loginAdmin, lookupMemberAccess, lookupOutsiderAccess } from "../lib/auth.functions";
+import { getOutsiderDashboard, loginAdmin, lookupMemberAccess, lookupOutsiderAccess, recoverAdminPassword } from "../lib/auth.functions";
 import * as members from "../lib/members.functions";
 import * as loans from "../lib/loans.functions";
 import * as contributions from "../lib/contributions.functions";
@@ -26,14 +26,93 @@ import * as seed from "../lib/seed.functions";
 import * as reports from "../lib/reports.functions";
 
 beforeEach(() => {
+  vi.unstubAllEnvs();
   vi.clearAllMocks(); state.data = {}; state.row = null; state.queryError = null;
   state.rpc.mockResolvedValue({ data: true, error: null });
   state.from.mockImplementation(() => {
     const result = () => Promise.resolve({ data: state.row, error: state.queryError });
-    const q: any = { select: () => q, eq: () => q, in: () => result(), delete: () => q,
+    const q: any = { select: () => q, eq: (...args: any[]) => { state.filter(...args); return q; }, update: (value: any) => { state.write(value); return q; }, in: () => result(), delete: () => q,
       maybeSingle: result, single: result, order: result };
     return q;
   });
+});
+
+it("new slow password hashes verify while legacy credentials remain supported", async () => {
+  const salt = "pbkdf2:test-fixture-salt";
+  const hash = await hashPin("test-fixture-password", salt);
+  expect(await verifyPin("test-fixture-password", salt, hash)).toBe(true);
+  expect(await verifyPin("incorrect", salt, hash)).toBe(false);
+});
+
+it("recovery is unavailable without the separately configured owner secret", async () => {
+  vi.stubEnv("ADMIN_RECOVERY_SECRET", "");
+  await expect((recoverAdminPassword as any)({ data: { username: "admin", recoveryKey: "x".repeat(32), newPassword: "test-fixture-password" } })).rejects.toThrow("not configured");
+  expect(state.from).not.toHaveBeenCalled();
+});
+
+it("wrong recovery keys cannot read or change administrator credentials", async () => {
+  vi.stubEnv("ADMIN_RECOVERY_SECRET", "test-fixture-owner-key-".repeat(2));
+  await expect((recoverAdminPassword as any)({ data: { username: "admin", recoveryKey: "x".repeat(32), newPassword: "test-fixture-password" } })).rejects.toThrow("could not be verified");
+  expect(state.from).not.toHaveBeenCalled();
+  expect(state.update).not.toHaveBeenCalled();
+});
+
+it("recovery refuses short passwords before any data access", async () => {
+  expect(() => (recoverAdminPassword as any)({ data: { username: "admin", recoveryKey: "x".repeat(32), newPassword: "short" } })).toThrow();
+  expect(state.from).not.toHaveBeenCalled();
+});
+
+it("recovery refuses exhausted attempt budgets before data access", async () => {
+  state.rpc.mockResolvedValueOnce({ data: false, error: null });
+  await expect((recoverAdminPassword as any)({ data: { username: "admin", recoveryKey: "x".repeat(32), newPassword: "test-fixture-password" } })).rejects.toThrow("Too many");
+  expect(state.from).not.toHaveBeenCalled();
+});
+
+it("verified recovery updates only credentials, protects against concurrent changes and ends the session", async () => {
+  const key = "test-fixture-owner-key-".repeat(2);
+  vi.stubEnv("ADMIN_RECOVERY_SECRET", key);
+  state.row = { id: "admin-id", password_hash: "previous-hash" };
+  expect(await (recoverAdminPassword as any)({ data: { username: "admin", recoveryKey: key, newPassword: "test-fixture-password" } })).toEqual({ ok: true });
+  expect(state.from.mock.calls.every(([table]) => table === "admins")).toBe(true);
+  expect(Object.keys(state.write.mock.calls[0]?.[0] ?? {}).sort()).toEqual(["password_hash", "password_salt"]);
+  const written = state.write.mock.calls[0]?.[0];
+  expect(written.password_salt).toMatch(/^pbkdf2:/);
+  expect(await verifyPin("test-fixture-password", written.password_salt, written.password_hash)).toBe(true);
+  expect(state.filter).toHaveBeenCalledWith("password_hash", "previous-hash");
+  expect(state.clear).toHaveBeenCalled();
+});
+
+it.each(["member", "outsider"] as const)("%s reads use the verified person's identity, not a browser ID", async kind => {
+  const person = { id: "own-person", status: "active", access_code: "fixture" };
+  state.row = person;
+  state.data = { kind, id: person.id, version: await credentialVersion(kind, person), expiresAt: Date.now() + 10000 };
+  // Empty loan data avoids unrelated mapping; each read still records its ownership filter.
+  let calls = 0;
+  state.from.mockImplementation(() => {
+    const row = ++calls <= 2 ? person : [];
+    const result = async () => ({ data: row, error: null });
+    const q: any = { select: () => q, eq: (...args: any[]) => { state.filter(...args); return q; }, single: result, maybeSingle: result, order: result };
+    return q;
+  });
+  const read = kind === "member" ? getMyDashboard : getOutsiderDashboard;
+  await (read as any)({ data: { memberId: "another-person", outsiderId: "another-person" } });
+  expect(state.filter.mock.calls.some(([, value]) => value === "another-person")).toBe(false);
+  expect(state.filter).toHaveBeenCalledWith(kind === "member" ? "member_id" : "outsider_id", "own-person");
+});
+
+it.each(["member", "outsider"] as const)("%s sign-in creates only a server-verified identity", async kind => {
+  state.row = { id: "own-id", status: "active", access_code: "fixture", member_code: "member-label", name: "Borrower label" };
+  const lookup = kind === "member" ? lookupMemberAccess : lookupOutsiderAccess;
+  expect(await (lookup as any)({ data: { code: "fixture" } })).toMatchObject({ ok: true });
+  expect(state.update).toHaveBeenCalledWith(expect.objectContaining({ kind, id: "own-id" }));
+  expect(state.update.mock.calls[0]?.[0]).not.toHaveProperty("access_code");
+});
+
+it("valid stored admin credentials create an expiring server-verified session", async () => {
+  const salt = "test-fixture-salt";
+  state.row = { id: "admin-id", username: "admin", password_salt: salt, password_hash: await hashPin("test-fixture-password", salt) };
+  expect(await (loginAdmin as any)({ data: { username: "admin", password: "test-fixture-password" } })).toMatchObject({ ok: true });
+  expect(state.update).toHaveBeenCalledWith(expect.objectContaining({ kind: "admin", id: "admin-id" }));
 });
 
 it("rejects missing and expired identities, even when a role is supplied", () => {

@@ -15,6 +15,13 @@
       "when": 1798131135053,
       "tag": "0001_restore_successful_sign_in_budget",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798162567942,
+      "tag": "0002_deny_public_financial_table_privileges",
+      "breakpoints": true
     }
   ]
 }

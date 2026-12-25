@@ -24,6 +24,32 @@ export const loginAdmin = createServerFn({ method: "POST" })
     return { ok: true as const, message: "Admin login success" };
   });
 
+// Recovery requires a separately configured owner secret, never browser identity.
+export const recoverAdminPassword = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({
+    username: z.string().trim().min(1).max(80),
+    recoveryKey: z.string().min(32).max(256),
+    newPassword: z.string().min(12).max(256),
+  }).parse(d))
+  .handler(async ({ data }) => {
+    const auth = await import("./authorization.server");
+    await auth.takeLoginAttempts("admin-recovery", data.username);
+    const secret = process.env["ADMIN_RECOVERY_SECRET"];
+    if (!secret || secret.length < 32) throw new Error("Password recovery is not configured. Add ADMIN_RECOVERY_SECRET in Project Settings → Secrets first.");
+    const { verifyPin, sha256Hex, makeSalt, hashPin } = await import("./crypto.server");
+    if (!await verifyPin(data.recoveryKey, "", await sha256Hex(secret))) throw new Error("Recovery could not be verified.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin.from("admins").select("id, password_hash").eq("username", data.username).maybeSingle();
+    if (error || !row) throw new Error("Recovery could not be verified.");
+    const salt = `pbkdf2:${makeSalt()}`;
+    const { data: updated, error: updateError } = await supabaseAdmin.from("admins")
+      .update({ password_salt: salt, password_hash: await hashPin(data.newPassword, salt) })
+      .eq("id", row.id).eq("password_hash", row.password_hash).select("id").maybeSingle();
+    if (updateError || !updated) throw new Error("Password was not changed. Please try again.");
+    await (await import("./session.server")).getSession().then(session => session.clear());
+    return { ok: true as const };
+  });
+
 export const lookupMemberAccess = createServerFn({ method: "POST" })
   .inputValidator((d: { code: string }) => z.object({ code: z.string().trim().min(1).max(80) }).parse(d))
   .handler(async ({ data }) => {
