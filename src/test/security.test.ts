@@ -3,7 +3,7 @@ import { assertRole, validateIdentity, withoutCredentials } from "../lib/securit
 import { hashPin, verifyPin } from "../lib/crypto.server";
 
 const state = vi.hoisted(() => ({ data: {} as any, row: null as any, queryError: null as any,
-  clear: vi.fn(async () => {}), update: vi.fn(async () => {}), rpc: vi.fn(async () => ({ data: true, error: null })), from: vi.fn(),
+  clear: vi.fn(async () => {}), update: vi.fn(async (_session: unknown) => {}), rpc: vi.fn(async () => ({ data: true, error: null })), from: vi.fn(),
 }));
 vi.mock("../lib/session.server", () => ({ getSession: async () => ({ data: state.data, clear: state.clear, update: state.update }) }));
 vi.mock("@tanstack/react-start/server", () => ({ getRequestHeader: () => "test-address" }));
