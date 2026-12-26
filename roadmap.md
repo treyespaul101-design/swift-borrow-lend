@@ -13,3 +13,10 @@ Constraints: additive migrations only; preserve existing financial records and a
 - [ ] Step 3: Calculation audit and tests; confirm unclear contribution and seed-rate rules.
 - [ ] Step 4: Outsider borrower portal without redirect dead-end.
 - [ ] Step 5: Year-close controls (never run), remaining statements/payment/chart features, and mobile polish.
+
+## Current ordered request — December 26, 2026
+- [ ] 1. Safe corrections: atomic append-only replacement and history; correction-aware reads everywhere; verify tests and preview, then save.
+- [ ] 2. Close Year controls, preview, backup, immutable snapshots, carry-forward and Past Years. Never execute close.
+- [ ] 3. Sharper logo/favicon, charts, 44px controls, 360px layout.
+- [ ] 4. Payment ledger links and printable statements.
+Keep GitHub upload changes. Leave Total pending and all stored interest rates unchanged pending owner confirmation.

@@ -23,6 +23,7 @@ import { Route as LenderOverdueRouteImport } from './routes/lender.overdue'
 import { Route as LenderOutsidersRouteImport } from './routes/lender.outsiders'
 import { Route as LenderMembersRouteImport } from './routes/lender.members'
 import { Route as LenderLoansRouteImport } from './routes/lender.loans'
+import { Route as LenderCorrectionsRouteImport } from './routes/lender.corrections'
 import { Route as LenderContributionsRouteImport } from './routes/lender.contributions'
 import { Route as LenderBackupRouteImport } from './routes/lender.backup'
 import { Route as LenderActivityRouteImport } from './routes/lender.activity'
@@ -103,6 +104,11 @@ const LenderLoansRoute = LenderLoansRouteImport.update({
   path: '/loans',
   getParentRoute: () => LenderRoute,
 } as any)
+const LenderCorrectionsRoute = LenderCorrectionsRouteImport.update({
+  id: '/corrections',
+  path: '/corrections',
+  getParentRoute: () => LenderRoute,
+} as any)
 const LenderContributionsRoute = LenderContributionsRouteImport.update({
   id: '/contributions',
   path: '/contributions',
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/lender/activity': typeof LenderActivityRoute
   '/lender/backup': typeof LenderBackupRoute
   '/lender/contributions': typeof LenderContributionsRoute
+  '/lender/corrections': typeof LenderCorrectionsRoute
   '/lender/loans': typeof LenderLoansRoute
   '/lender/members': typeof LenderMembersRouteWithChildren
   '/lender/outsiders': typeof LenderOutsidersRouteWithChildren
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/lender/activity': typeof LenderActivityRoute
   '/lender/backup': typeof LenderBackupRoute
   '/lender/contributions': typeof LenderContributionsRoute
+  '/lender/corrections': typeof LenderCorrectionsRoute
   '/lender/loans': typeof LenderLoansRoute
   '/lender/overdue': typeof LenderOverdueRoute
   '/lender/payments': typeof LenderPaymentsRoute
@@ -205,6 +213,7 @@ export interface FileRoutesById {
   '/lender/activity': typeof LenderActivityRoute
   '/lender/backup': typeof LenderBackupRoute
   '/lender/contributions': typeof LenderContributionsRoute
+  '/lender/corrections': typeof LenderCorrectionsRoute
   '/lender/loans': typeof LenderLoansRoute
   '/lender/members': typeof LenderMembersRouteWithChildren
   '/lender/outsiders': typeof LenderOutsidersRouteWithChildren
@@ -232,6 +241,7 @@ export interface FileRouteTypes {
     | '/lender/activity'
     | '/lender/backup'
     | '/lender/contributions'
+    | '/lender/corrections'
     | '/lender/loans'
     | '/lender/members'
     | '/lender/outsiders'
@@ -256,6 +266,7 @@ export interface FileRouteTypes {
     | '/lender/activity'
     | '/lender/backup'
     | '/lender/contributions'
+    | '/lender/corrections'
     | '/lender/loans'
     | '/lender/overdue'
     | '/lender/payments'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '/lender/activity'
     | '/lender/backup'
     | '/lender/contributions'
+    | '/lender/corrections'
     | '/lender/loans'
     | '/lender/members'
     | '/lender/outsiders'
@@ -403,6 +415,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LenderLoansRouteImport
       parentRoute: typeof LenderRoute
     }
+    '/lender/corrections': {
+      id: '/lender/corrections'
+      path: '/corrections'
+      fullPath: '/lender/corrections'
+      preLoaderRoute: typeof LenderCorrectionsRouteImport
+      parentRoute: typeof LenderRoute
+    }
     '/lender/contributions': {
       id: '/lender/contributions'
       path: '/contributions'
@@ -515,6 +534,7 @@ interface LenderRouteChildren {
   LenderActivityRoute: typeof LenderActivityRoute
   LenderBackupRoute: typeof LenderBackupRoute
   LenderContributionsRoute: typeof LenderContributionsRoute
+  LenderCorrectionsRoute: typeof LenderCorrectionsRoute
   LenderLoansRoute: typeof LenderLoansRoute
   LenderMembersRoute: typeof LenderMembersRouteWithChildren
   LenderOutsidersRoute: typeof LenderOutsidersRouteWithChildren
@@ -530,6 +550,7 @@ const LenderRouteChildren: LenderRouteChildren = {
   LenderActivityRoute: LenderActivityRoute,
   LenderBackupRoute: LenderBackupRoute,
   LenderContributionsRoute: LenderContributionsRoute,
+  LenderCorrectionsRoute: LenderCorrectionsRoute,
   LenderLoansRoute: LenderLoansRoute,
   LenderMembersRoute: LenderMembersRouteWithChildren,
   LenderOutsidersRoute: LenderOutsidersRouteWithChildren,

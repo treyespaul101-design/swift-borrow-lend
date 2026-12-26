@@ -1,3 +1,4 @@
+import { activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -37,8 +38,8 @@ export const listOutsiders = createServerFn({ method: "GET" }).handler(async () 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [{ data: borrowers }, { data: loans }, { data: pays }] = await Promise.all([
     supabaseAdmin.from("outsider_borrowers").select("*").order("name"),
-    supabaseAdmin.from("outsider_loans").select("*"),
-    supabaseAdmin.from("outsider_loan_payments").select("*"),
+    activeRead(supabaseAdmin, "outsider_loans").select("*"),
+    activeRead(supabaseAdmin, "outsider_loan_payments").select("*"),
   ]);
   const loansByB = new Map<string, any[]>();
   for (const l of loans ?? []) {
@@ -96,7 +97,7 @@ export const getOutsider = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: borrower }, { data: loans }] = await Promise.all([
       supabaseAdmin.from("outsider_borrowers").select("*").eq("id", data.id).maybeSingle(),
-      supabaseAdmin.from("outsider_loans").select("*, outsider_loan_payments(*)").eq("outsider_id", data.id).order("loan_date", { ascending: false }),
+      activeRead(supabaseAdmin, "outsider_loans").select("*, outsider_loan_payments(*)").eq("outsider_id", data.id).order("loan_date", { ascending: false }),
     ]);
     if (!borrower) throw new Error("Outsider not found");
     return { borrower, loans: loans ?? [] };
@@ -203,9 +204,9 @@ export const deleteOutsiderLoan = createServerFn({ method: "POST" })
   });
 
 async function refreshOutsiderLoanStatus(supabaseAdmin: any, loanId: string) {
-  const { data: loan } = await supabaseAdmin.from("outsider_loans").select("principal, status").eq("id", loanId).single();
+  const { data: loan } = await activeRead(supabaseAdmin, "outsider_loans").select("principal, status").eq("id", loanId).single();
   if (!loan) return;
-  const { data: pays } = await supabaseAdmin.from("outsider_loan_payments").select("principal_paid").eq("outsider_loan_id", loanId);
+  const { data: pays } = await activeRead(supabaseAdmin, "outsider_loan_payments").select("principal_paid").eq("outsider_loan_id", loanId);
   const paid = (pays ?? []).reduce((s: number, x: any) => s + Number(x.principal_paid || 0), 0);
   const principal = Number(loan.principal);
   let status = loan.status as string;

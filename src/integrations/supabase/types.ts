@@ -111,6 +111,37 @@ export type Database = {
           },
         ]
       }
+      financial_corrections: {
+        Row: {
+          admin_username: string
+          corrected_at: string
+          entry_table: string
+          id: string
+          original_id: string
+          reason: string
+          replacement_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_username: string
+          corrected_at?: string
+          entry_table: string
+          id?: string
+          original_id: string
+          reason: string
+          replacement_id: string
+        }
+        Update: {
+          admin_username?: string
+          corrected_at?: string
+          entry_table?: string
+          id?: string
+          original_id?: string
+          reason?: string
+          replacement_id?: string
+        }
+        Relationships: []
+      }
       loan_payments: {
         Row: {
           created_at: string
@@ -141,6 +172,13 @@ export type Database = {
           principal_paid?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "loan_payments_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "active_loans"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "loan_payments_loan_id_fkey"
             columns: ["loan_id"]
@@ -347,6 +385,13 @@ export type Database = {
             foreignKeyName: "outsider_loan_payments_outsider_loan_id_fkey"
             columns: ["outsider_loan_id"]
             isOneToOne: false
+            referencedRelation: "active_outsider_loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outsider_loan_payments_outsider_loan_id_fkey"
+            columns: ["outsider_loan_id"]
+            isOneToOne: false
             referencedRelation: "outsider_loans"
             referencedColumns: ["id"]
           },
@@ -434,6 +479,13 @@ export type Database = {
             foreignKeyName: "personal_loan_payments_personal_loan_id_fkey"
             columns: ["personal_loan_id"]
             isOneToOne: false
+            referencedRelation: "active_personal_loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personal_loan_payments_personal_loan_id_fkey"
+            columns: ["personal_loan_id"]
+            isOneToOne: false
             referencedRelation: "personal_loans"
             referencedColumns: ["id"]
           },
@@ -497,9 +549,328 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      active_contributions: {
+        Row: {
+          amount: number | null
+          created_at: string | null
+          date: string | null
+          id: string | null
+          member_id: string | null
+          notes: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          created_at?: string | null
+          date?: string | null
+          id?: string | null
+          member_id?: string | null
+          notes?: string | null
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string | null
+          date?: string | null
+          id?: string | null
+          member_id?: string | null
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contributions_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      active_loan_payments: {
+        Row: {
+          created_at: string | null
+          date: string | null
+          id: string | null
+          interest_paid: number | null
+          loan_id: string | null
+          notes: string | null
+          principal_paid: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          date?: string | null
+          id?: string | null
+          interest_paid?: number | null
+          loan_id?: string | null
+          notes?: string | null
+          principal_paid?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          date?: string | null
+          id?: string | null
+          interest_paid?: number | null
+          loan_id?: string | null
+          notes?: string | null
+          principal_paid?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loan_payments_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "active_loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loan_payments_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      active_loans: {
+        Row: {
+          created_at: string | null
+          due_date: string | null
+          fund_cycle_end: string | null
+          id: string | null
+          loan_date: string | null
+          member_id: string | null
+          monthly_interest_rate: number | null
+          notes: string | null
+          principal: number | null
+          status: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          due_date?: string | null
+          fund_cycle_end?: string | null
+          id?: string | null
+          loan_date?: string | null
+          member_id?: string | null
+          monthly_interest_rate?: number | null
+          notes?: string | null
+          principal?: number | null
+          status?: never
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          due_date?: string | null
+          fund_cycle_end?: string | null
+          id?: string | null
+          loan_date?: string | null
+          member_id?: string | null
+          monthly_interest_rate?: number | null
+          notes?: string | null
+          principal?: number | null
+          status?: never
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loans_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      active_outsider_loan_payments: {
+        Row: {
+          created_at: string | null
+          date: string | null
+          id: string | null
+          interest_paid: number | null
+          notes: string | null
+          outsider_loan_id: string | null
+          principal_paid: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          date?: string | null
+          id?: string | null
+          interest_paid?: number | null
+          notes?: string | null
+          outsider_loan_id?: string | null
+          principal_paid?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          date?: string | null
+          id?: string | null
+          interest_paid?: number | null
+          notes?: string | null
+          outsider_loan_id?: string | null
+          principal_paid?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outsider_loan_payments_outsider_loan_id_fkey"
+            columns: ["outsider_loan_id"]
+            isOneToOne: false
+            referencedRelation: "active_outsider_loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outsider_loan_payments_outsider_loan_id_fkey"
+            columns: ["outsider_loan_id"]
+            isOneToOne: false
+            referencedRelation: "outsider_loans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      active_outsider_loans: {
+        Row: {
+          created_at: string | null
+          fund_cycle_end: string | null
+          id: string | null
+          loan_date: string | null
+          monthly_interest_rate: number | null
+          notes: string | null
+          outsider_id: string | null
+          principal: number | null
+          status: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          fund_cycle_end?: string | null
+          id?: string | null
+          loan_date?: string | null
+          monthly_interest_rate?: number | null
+          notes?: string | null
+          outsider_id?: string | null
+          principal?: number | null
+          status?: never
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          fund_cycle_end?: string | null
+          id?: string | null
+          loan_date?: string | null
+          monthly_interest_rate?: number | null
+          notes?: string | null
+          outsider_id?: string | null
+          principal?: number | null
+          status?: never
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outsider_loans_outsider_id_fkey"
+            columns: ["outsider_id"]
+            isOneToOne: false
+            referencedRelation: "outsider_borrowers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      active_personal_loan_payments: {
+        Row: {
+          created_at: string | null
+          date: string | null
+          id: string | null
+          notes: string | null
+          personal_loan_id: string | null
+          principal_paid: number | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          date?: string | null
+          id?: string | null
+          notes?: string | null
+          personal_loan_id?: string | null
+          principal_paid?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          date?: string | null
+          id?: string | null
+          notes?: string | null
+          personal_loan_id?: string | null
+          principal_paid?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_loan_payments_personal_loan_id_fkey"
+            columns: ["personal_loan_id"]
+            isOneToOne: false
+            referencedRelation: "active_personal_loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personal_loan_payments_personal_loan_id_fkey"
+            columns: ["personal_loan_id"]
+            isOneToOne: false
+            referencedRelation: "personal_loans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      active_personal_loans: {
+        Row: {
+          borrower_name: string | null
+          created_at: string | null
+          id: string | null
+          loan_date: string | null
+          notes: string | null
+          principal: number | null
+          relationship: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          borrower_name?: string | null
+          created_at?: string | null
+          id?: string | null
+          loan_date?: string | null
+          notes?: string | null
+          principal?: number | null
+          relationship?: string | null
+          status?: never
+          updated_at?: string | null
+        }
+        Update: {
+          borrower_name?: string | null
+          created_at?: string | null
+          id?: string | null
+          loan_date?: string | null
+          notes?: string | null
+          principal?: number | null
+          relationship?: string | null
+          status?: never
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      correct_financial_entry: {
+        Args: {
+          _admin: string
+          _id: string
+          _patch: Json
+          _reason: string
+          _table: string
+        }
+        Returns: string
+      }
       return_sign_in_attempt: { Args: { _key: string }; Returns: undefined }
       take_sign_in_attempt: {
         Args: { _key: string; _limit: number; _window_seconds: number }

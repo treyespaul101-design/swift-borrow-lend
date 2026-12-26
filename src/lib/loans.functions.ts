@@ -1,3 +1,4 @@
+import { activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -83,9 +84,9 @@ export const deleteLoan = createServerFn({ method: "POST" })
   });
 
 async function refreshLoanStatus(supabaseAdmin: any, loanId: string) {
-  const { data: loan } = await supabaseAdmin.from("loans").select("principal, status").eq("id", loanId).single();
+  const { data: loan } = await activeRead(supabaseAdmin, "loans").select("principal, status").eq("id", loanId).single();
   if (!loan) return;
-  const { data: pays } = await supabaseAdmin.from("loan_payments").select("principal_paid").eq("loan_id", loanId);
+  const { data: pays } = await activeRead(supabaseAdmin, "loan_payments").select("principal_paid").eq("loan_id", loanId);
   const paid = (pays ?? []).reduce((s: number, x: any) => s + Number(x.principal_paid || 0), 0);
   const principal = Number(loan.principal);
   let status = loan.status as string;
@@ -112,8 +113,7 @@ export const addLoanPayment = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: loan } = await supabaseAdmin
-      .from("loans")
+    const { data: loan } = await activeRead(supabaseAdmin, "loans")
       .select("member_id, principal")
       .eq("id", data.loan_id)
       .single();

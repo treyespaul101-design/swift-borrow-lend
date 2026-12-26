@@ -1,3 +1,4 @@
+import { activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
 
 export const getReportsBundle = createServerFn({ method: "GET" }).handler(async () => {
@@ -6,16 +7,14 @@ export const getReportsBundle = createServerFn({ method: "GET" }).handler(async 
 
   const [m, c, l, p, ob, ol, op, log] = await Promise.all([
     supabaseAdmin.from("members").select("id, name, member_code, starting_balance, status"),
-    supabaseAdmin.from("contributions").select("*").order("date", { ascending: false }),
-    supabaseAdmin.from("loans").select("*"),
-    supabaseAdmin
-      .from("loan_payments")
+    activeRead(supabaseAdmin, "contributions").select("*").order("date", { ascending: false }),
+    activeRead(supabaseAdmin, "loans").select("*"),
+    activeRead(supabaseAdmin, "loan_payments")
       .select("*, loans!inner(member_id)")
       .order("date", { ascending: false }),
     supabaseAdmin.from("outsider_borrowers").select("id, name, referred_by_name"),
-    supabaseAdmin.from("outsider_loans").select("*"),
-    supabaseAdmin
-      .from("outsider_loan_payments")
+    activeRead(supabaseAdmin, "outsider_loans").select("*"),
+    activeRead(supabaseAdmin, "outsider_loan_payments")
       .select("*, outsider_loans!inner(outsider_id)")
       .order("date", { ascending: false }),
     supabaseAdmin

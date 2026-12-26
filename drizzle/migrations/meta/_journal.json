@@ -22,6 +22,13 @@
       "when": 1798162567942,
       "tag": "0002_deny_public_financial_table_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798255651538,
+      "tag": "0003_append_only_financial_corrections",
+      "breakpoints": true
     }
   ]
 }

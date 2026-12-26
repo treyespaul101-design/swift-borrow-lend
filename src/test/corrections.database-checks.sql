@@ -1,0 +1,32 @@
+INSERT INTO contributions(id,member_id,date,amount) VALUES('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000099','2026-12-15',100);
+INSERT INTO loans(id,member_id,principal,loan_date) VALUES('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000099',1000,'2026-01-01');
+INSERT INTO outsider_loans(id,outsider_id,principal,loan_date) VALUES('00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000099',1000,'2026-01-01');
+INSERT INTO personal_loans(id,borrower_name,principal,loan_date) VALUES('00000000-0000-4000-8000-000000000004','Isolated test fixture',1000,'2026-01-01');
+INSERT INTO loan_payments(id,loan_id,date,principal_paid,interest_paid) VALUES('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000002','2026-01-15',100,150);
+INSERT INTO outsider_loan_payments(id,outsider_loan_id,date,principal_paid,interest_paid) VALUES('00000000-0000-4000-8000-000000000006','00000000-0000-4000-8000-000000000003','2026-01-15',100,150);
+INSERT INTO personal_loan_payments(id,personal_loan_id,date,principal_paid) VALUES('00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000004','2026-01-15',100);
+DO $$ DECLARE t text; oid uuid; before_row jsonb; after_row jsonb; new_id uuid; n int; patch jsonb; BEGIN
+FOREACH t IN ARRAY ARRAY['contributions','loan_payments','outsider_loan_payments','personal_loan_payments','loans','outsider_loans','personal_loans'] LOOP
+EXECUTE format('SELECT id,to_jsonb(t) FROM %I t ORDER BY created_at LIMIT 1',t) INTO oid,before_row;
+patch:=CASE WHEN t='contributions' THEN '{"amount":50}'::jsonb WHEN t LIKE '%payments' THEN '{"principal_paid":50}'::jsonb ELSE '{"principal":900}'::jsonb END;
+new_id:=correct_financial_entry(t,oid,patch,'Isolated typing correction','fixture-admin');
+EXECUTE format('SELECT to_jsonb(t) FROM %I t WHERE id=$1',t) INTO after_row USING oid;
+IF before_row IS DISTINCT FROM after_row THEN RAISE EXCEPTION 'Original changed: %',t; END IF;
+EXECUTE format('SELECT count(*) FROM active_%I',t) INTO n;
+IF n<>1 THEN RAISE EXCEPTION 'Voided entry counted: %: %',t,n; END IF;
+IF NOT EXISTS(SELECT 1 FROM financial_corrections WHERE entry_table=t AND original_id=oid AND replacement_id=new_id AND reason='Isolated typing correction' AND admin_username='fixture-admin' AND corrected_at IS NOT NULL) THEN RAISE EXCEPTION 'Audit link missing'; END IF;
+BEGIN PERFORM correct_financial_entry(t,oid,patch,'Duplicate correction','fixture-admin'); RAISE EXCEPTION 'Duplicate unexpectedly succeeded'; EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%already corrected%' THEN RAISE; END IF; END;
+END LOOP;
+IF (SELECT sum(amount) FROM active_contributions)<>50 THEN RAISE EXCEPTION 'Contribution total wrong'; END IF;
+IF (SELECT sum(principal_paid) FROM active_loan_payments)<>50 OR (SELECT sum(interest_paid) FROM active_loan_payments)<>150 THEN RAISE EXCEPTION 'Member carried payment wrong'; END IF;
+IF (SELECT sum(principal_paid) FROM active_outsider_loan_payments)<>50 OR (SELECT sum(interest_paid) FROM active_outsider_loan_payments)<>150 THEN RAISE EXCEPTION 'Outsider carried payment wrong'; END IF;
+IF (SELECT sum(principal_paid) FROM active_personal_loan_payments)<>50 THEN RAISE EXCEPTION 'Personal carried payment wrong'; END IF;
+IF EXISTS(SELECT 1 FROM loans WHERE monthly_interest_rate<>0.05) OR EXISTS(SELECT 1 FROM outsider_loans WHERE monthly_interest_rate<>0.05) THEN RAISE EXCEPTION 'Rate changed'; END IF;
+IF (SELECT status FROM active_loans)<>'partially_paid' THEN RAISE EXCEPTION 'Status not refreshed'; END IF;
+SELECT id INTO oid FROM active_contributions;
+SELECT count(*) INTO n FROM financial_corrections;
+BEGIN PERFORM correct_financial_entry('contributions',oid,'{"amount":-5}','Invalid amount','fixture-admin'); RAISE EXCEPTION 'Invalid amount succeeded'; EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%positive%' THEN RAISE; END IF; END;
+IF (SELECT count(*) FROM financial_corrections)<>n OR (SELECT count(*) FROM active_contributions)<>1 THEN RAISE EXCEPTION 'Failed correction was not atomic'; END IF;
+IF has_function_privilege('anon','correct_financial_entry(text,uuid,jsonb,text,text)','EXECUTE') OR has_table_privilege('anon','financial_corrections','SELECT') THEN RAISE EXCEPTION 'Public correction access'; END IF;
+END $$;
+SELECT 'PASS: all seven entry types, immutable originals, correct totals, carried payments, reasons/dates, duplicate prevention, rollback and public-access denial' AS result;

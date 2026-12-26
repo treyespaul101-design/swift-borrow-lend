@@ -1,3 +1,4 @@
+import { activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -113,7 +114,7 @@ export const getOutsiderDashboard = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: borrower, error } = await supabaseAdmin.from("outsider_borrowers").select("id, name, contact, status").eq("id", identity.id).single();
     if (error) throw new Error("Unable to load your account.");
-    const { data: loans, error: loansError } = await supabaseAdmin.from("outsider_loans")
+    const { data: loans, error: loansError } = await activeRead(supabaseAdmin, "outsider_loans")
       .select("id, principal, loan_date, fund_cycle_end, monthly_interest_rate, status, outsider_loan_payments(id, date, principal_paid, interest_paid, notes)")
       .eq("outsider_id", identity.id).order("loan_date", { ascending: false });
     if (loansError) throw new Error("Unable to load your loans.");

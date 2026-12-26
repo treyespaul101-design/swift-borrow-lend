@@ -1,3 +1,4 @@
+import { activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -22,8 +23,8 @@ export const listPersonalLoans = createServerFn({ method: "GET" }).handler(async
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const sb = supabaseAdmin as any;
   const [{ data: loans }, { data: pays }] = await Promise.all([
-    sb.from("personal_loans").select("*").order("loan_date", { ascending: false }),
-    sb.from("personal_loan_payments").select("*"),
+    activeRead(sb, "personal_loans").select("*").order("loan_date", { ascending: false }),
+    activeRead(sb, "personal_loan_payments").select("*"),
   ]);
   const paidByLoan = new Map<string, number>();
   for (const p of pays ?? []) paidByLoan.set(p.personal_loan_id, (paidByLoan.get(p.personal_loan_id) ?? 0) + Number(p.principal_paid || 0));
@@ -39,7 +40,7 @@ export const getPersonalLoan = createServerFn({ method: "POST" })
     await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const sb = supabaseAdmin as any;
-    const { data: loan } = await sb.from("personal_loans").select("*, personal_loan_payments(*)").eq("id", data.id).maybeSingle();
+    const { data: loan } = await activeRead(sb, "personal_loans").select("*, personal_loan_payments(*)").eq("id", data.id).maybeSingle();
     if (!loan) throw new Error("Personal loan not found");
     return { loan };
   });
@@ -78,9 +79,9 @@ export const deletePersonalLoan = createServerFn({ method: "POST" })
   });
 
 async function refreshStatus(sb: any, loanId: string) {
-  const { data: loan } = await sb.from("personal_loans").select("principal, status").eq("id", loanId).single();
+  const { data: loan } = await activeRead(sb, "personal_loans").select("principal, status").eq("id", loanId).single();
   if (!loan) return;
-  const { data: pays } = await sb.from("personal_loan_payments").select("principal_paid").eq("personal_loan_id", loanId);
+  const { data: pays } = await activeRead(sb, "personal_loan_payments").select("principal_paid").eq("personal_loan_id", loanId);
   const paid = (pays ?? []).reduce((s: number, x: any) => s + Number(x.principal_paid || 0), 0);
   const principal = Number(loan.principal);
   let status = loan.status as string;

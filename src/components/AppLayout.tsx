@@ -129,6 +129,7 @@ export function AppLayout() {
       items: [
         { to: "/lender/backup", label: "Backup (Excel)", icon: FileSpreadsheet },
         { to: "/lender/activity", label: "Activity Logs", icon: History },
+        { to: "/lender/corrections", label: "Safe Corrections", icon: History },
       ],
     },
   ];

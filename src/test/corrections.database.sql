@@ -1,0 +1,12 @@
+CREATE ROLE anon;
+CREATE ROLE authenticated;
+CREATE ROLE service_role BYPASSRLS;
+CREATE TABLE contributions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),member_id uuid NOT NULL,date date NOT NULL,amount numeric NOT NULL,notes text,created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE loans(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),member_id uuid NOT NULL,principal numeric NOT NULL,loan_date date NOT NULL,due_date date,monthly_interest_rate numeric NOT NULL DEFAULT 0.05,status text NOT NULL DEFAULT 'active',notes text,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),fund_cycle_end date);
+CREATE TABLE outsider_loans(LIKE loans INCLUDING DEFAULTS INCLUDING CONSTRAINTS INCLUDING INDEXES);
+ALTER TABLE outsider_loans RENAME COLUMN member_id TO outsider_id;
+CREATE TABLE personal_loans(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),borrower_name text NOT NULL,relationship text,principal numeric NOT NULL,loan_date date NOT NULL,status text NOT NULL DEFAULT 'active',notes text,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE loan_payments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),loan_id uuid NOT NULL REFERENCES loans(id),date date NOT NULL,principal_paid numeric NOT NULL DEFAULT 0,interest_paid numeric NOT NULL DEFAULT 0,notes text,created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE outsider_loan_payments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),outsider_loan_id uuid NOT NULL REFERENCES outsider_loans(id),date date NOT NULL,principal_paid numeric NOT NULL DEFAULT 0,interest_paid numeric NOT NULL DEFAULT 0,notes text,created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE personal_loan_payments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),personal_loan_id uuid NOT NULL REFERENCES personal_loans(id),date date NOT NULL,principal_paid numeric NOT NULL DEFAULT 0,notes text,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE activity_log(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),admin_username text NOT NULL,action text NOT NULL,member_id uuid,notes text,created_at timestamptz NOT NULL DEFAULT now());

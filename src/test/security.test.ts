@@ -24,6 +24,7 @@ import * as outsiders from "../lib/outsiders.functions";
 import * as personal from "../lib/personal-loans.functions";
 import * as seed from "../lib/seed.functions";
 import * as reports from "../lib/reports.functions";
+import * as corrections from "../lib/corrections.functions";
 
 beforeEach(() => {
   vi.unstubAllEnvs();
@@ -180,8 +181,9 @@ it("borrower reads ignore browser identities and reject the wrong session role",
 describe("every admin endpoint enforces authorization", () => {
   const uuid = "00000000-0000-4000-8000-000000000001";
   const input = { id: uuid, member_id: uuid, loan_id: uuid, outsider_id: uuid, outsider_loan_id: uuid, personal_loan_id: uuid,
-    name: "Test fixture", borrower_name: "Test fixture", principal: 100, amount: 10, date: "2026-12-15", loan_date: "2026-12-15", principal_paid: 1, interest_paid: 1 };
-  for (const module of [members, loans, contributions, outsiders, personal, seed, reports]) {
+    name: "Test fixture", borrower_name: "Test fixture", principal: 100, amount: 10, date: "2026-12-15", loan_date: "2026-12-15", principal_paid: 1, interest_paid: 1,
+    table: "contributions", reason: "Typing error", patch: { amount: 20 } };
+  for (const module of [members, loans, contributions, outsiders, personal, seed, reports, corrections]) {
     for (const [name, fn] of Object.entries(module)) {
       if (name === "getMyDashboard" || typeof fn !== "function") continue;
       it(`${name} rejects an unsigned caller before reading or writing data`, async () => {

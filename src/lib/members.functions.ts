@@ -1,3 +1,4 @@
+import { activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -21,8 +22,8 @@ export const getMyDashboard = createServerFn({ method: "POST" })
     const id = identity.id;
     const [m, c, l] = await Promise.all([
       supabaseAdmin.from("members").select("id, member_code, name, contact, regular_amount, starting_balance, status, notes").eq("id", id).single(),
-      supabaseAdmin.from("contributions").select("*").eq("member_id", id).order("date", { ascending: false }),
-      supabaseAdmin.from("loans").select("*, loan_payments(*)").eq("member_id", id).order("loan_date", { ascending: false }),
+      activeRead(supabaseAdmin, "contributions").select("*").eq("member_id", id).order("date", { ascending: false }),
+      activeRead(supabaseAdmin, "loans").select("*, loan_payments(*)").eq("member_id", id).order("loan_date", { ascending: false }),
     ]);
     if (m.error || c.error || l.error) throw new Error("Unable to load your account. Please try again.");
     return { member: m.data, contributions: c.data ?? [], loans: l.data ?? [], referredOutsiders: [] };
@@ -34,9 +35,9 @@ export const listMembers = createServerFn({ method: "GET" }).handler(async () =>
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [{ data: members }, { data: contributions }, { data: loans }, { data: pays }] = await Promise.all([
     supabaseAdmin.from("members").select("id, member_code, name, contact, regular_amount, status, last_login, pin_is_temporary, starting_balance").order("name"),
-    supabaseAdmin.from("contributions").select("member_id, amount"),
-    supabaseAdmin.from("loans").select("id, member_id, principal"),
-    supabaseAdmin.from("loan_payments").select("loan_id, principal_paid"),
+    activeRead(supabaseAdmin, "contributions").select("member_id, amount"),
+    activeRead(supabaseAdmin, "loans").select("id, member_id, principal"),
+    activeRead(supabaseAdmin, "loan_payments").select("loan_id, principal_paid"),
   ]);
   const paidByMember = new Map<string, number>();
   for (const c of contributions ?? []) paidByMember.set(c.member_id, (paidByMember.get(c.member_id) ?? 0) + Number(c.amount || 0));
@@ -64,13 +65,11 @@ export const getAdminMember = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: member }, { data: contributions }, { data: loans }, { data: referredOutsiders }] = await Promise.all([
       supabaseAdmin.from("members").select("*").eq("id", data.id).maybeSingle(),
-      supabaseAdmin
-        .from("contributions")
+      activeRead(supabaseAdmin, "contributions")
         .select("*")
         .eq("member_id", data.id)
         .order("date", { ascending: false }),
-      supabaseAdmin
-        .from("loans")
+      activeRead(supabaseAdmin, "loans")
         .select("*, loan_payments(*)")
         .eq("member_id", data.id)
         .order("loan_date", { ascending: false }),
@@ -202,12 +201,12 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
 
   const [m, c, l, p, ob, ol, op] = await Promise.all([
     supabaseAdmin.from("members").select("id, name, member_code, regular_amount, status, starting_balance"),
-    supabaseAdmin.from("contributions").select("member_id, date, amount, notes").order("date", { ascending: false }),
-    supabaseAdmin.from("loans").select("*"),
-    supabaseAdmin.from("loan_payments").select("*, loans!inner(member_id)").order("date", { ascending: false }),
+    activeRead(supabaseAdmin, "contributions").select("member_id, date, amount, notes").order("date", { ascending: false }),
+    activeRead(supabaseAdmin, "loans").select("*"),
+    activeRead(supabaseAdmin, "loan_payments").select("*, loans!inner(member_id)").order("date", { ascending: false }),
     supabaseAdmin.from("outsider_borrowers").select("id, name, referred_by_name"),
-    supabaseAdmin.from("outsider_loans").select("*"),
-    supabaseAdmin.from("outsider_loan_payments").select("*"),
+    activeRead(supabaseAdmin, "outsider_loans").select("*"),
+    activeRead(supabaseAdmin, "outsider_loan_payments").select("*"),
   ]);
 
   const members = m.data ?? [];
@@ -335,12 +334,12 @@ export const getBackupData = createServerFn({ method: "GET" }).handler(async () 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [m, c, l, p, ob, ol, op] = await Promise.all([
     supabaseAdmin.from("members").select("id, member_code, name, contact, regular_amount, starting_balance, status, notes, created_at").order("name"),
-    supabaseAdmin.from("contributions").select("id, member_id, date, amount, notes, created_at").order("date"),
-    supabaseAdmin.from("loans").select("id, member_id, principal, loan_date, fund_cycle_end, monthly_interest_rate, status, notes, created_at").order("loan_date"),
-    supabaseAdmin.from("loan_payments").select("id, loan_id, date, principal_paid, interest_paid, notes, created_at").order("date"),
+    activeRead(supabaseAdmin, "contributions").select("id, member_id, date, amount, notes, created_at").order("date"),
+    activeRead(supabaseAdmin, "loans").select("id, member_id, principal, loan_date, fund_cycle_end, monthly_interest_rate, status, notes, created_at").order("loan_date"),
+    activeRead(supabaseAdmin, "loan_payments").select("id, loan_id, date, principal_paid, interest_paid, notes, created_at").order("date"),
     supabaseAdmin.from("outsider_borrowers").select("*").order("name"),
-    supabaseAdmin.from("outsider_loans").select("*").order("loan_date"),
-    supabaseAdmin.from("outsider_loan_payments").select("*").order("date"),
+    activeRead(supabaseAdmin, "outsider_loans").select("*").order("loan_date"),
+    activeRead(supabaseAdmin, "outsider_loan_payments").select("*").order("date"),
   ]);
   const members = m.data ?? [];
   const contributions = c.data ?? [];
