@@ -1,3 +1,4 @@
+import { dbError } from "./db-error";
 import { activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -59,7 +60,7 @@ export const addPersonalLoan = createServerFn({ method: "POST" })
       status: data.status,
       notes: data.notes ?? null,
     }).select().single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     await log(admin, "Added personal loan", `${data.borrower_name} ${data.principal}`);
     return row;
   });
@@ -108,7 +109,7 @@ export const addPersonalPayment = createServerFn({ method: "POST" })
       principal_paid: data.principal_paid,
       notes: data.notes ?? null,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     await refreshStatus(sb, data.personal_loan_id);
     await log(admin, "Added personal payment", `${data.principal_paid}`);
     return { ok: true };

@@ -1,3 +1,4 @@
+import { dbError } from "./db-error";
 import { readCloses, readStart } from "./year-close.functions";
 import { pendingByMember } from "./pending";
 import { activeRead } from "./financial-reads";
@@ -135,7 +136,7 @@ export const addMember = createServerFn({ method: "POST" })
       })
       .select()
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     await logAction(admin, "Added new member", inserted.id, `${inserted.name} (${inserted.member_code})`);
     return (await import("./security")).withoutCredentials(inserted);
   });
@@ -172,7 +173,7 @@ export const updateMember = createServerFn({ method: "POST" })
       patch.member_code = code;
     }
     const { error } = await supabaseAdmin.from("members").update(patch as any).eq("id", id);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     await logAction(admin, "Updated member", id, Object.keys(patch).join(", "));
     return { ok: true };
   });

@@ -1,3 +1,4 @@
+import { dbError } from "./db-error";
 import { createServerFn } from "@tanstack/react-start";
 
 export const importSeedData = createServerFn({ method: "POST" }).handler(async () => {
@@ -35,7 +36,7 @@ export const importSeedData = createServerFn({ method: "POST" }).handler(async (
       })
       .select("id")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     idByOldId.set(m.id, inserted.id);
 
     // contributions from payments

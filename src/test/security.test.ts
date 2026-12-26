@@ -33,7 +33,7 @@ beforeEach(() => {
   state.from.mockImplementation(() => {
     const result = () => Promise.resolve({ data: state.row, error: state.queryError });
     const q: any = { select: () => q, eq: (...args: any[]) => { state.filter(...args); return q; }, update: (value: any) => { state.write(value); return q; }, in: () => result(), delete: () => q,
-      maybeSingle: result, single: result, order: result };
+      maybeSingle: result, single: result, order: result, limit: () => Promise.resolve({ data: [], error: null }), insert: () => Promise.resolve({ error: null }) };
     return q;
   });
 });
@@ -74,7 +74,7 @@ it("verified recovery updates only credentials, protects against concurrent chan
   vi.stubEnv("ADMIN_RECOVERY_SECRET", key);
   state.row = { id: "admin-id", password_hash: "previous-hash" };
   expect(await (recoverAdminPassword as any)({ data: { username: "admin", recoveryKey: key, newPassword: "test-fixture-password" } })).toEqual({ ok: true });
-  expect(state.from.mock.calls.every(([table]) => table === "admins")).toBe(true);
+  expect(state.from.mock.calls.every(([table]) => ["admins", "activity_log"].includes(table))).toBe(true);
   expect(Object.keys(state.write.mock.calls[0]?.[0] ?? {}).sort()).toEqual(["password_hash", "password_salt"]);
   const written = state.write.mock.calls[0]?.[0];
   expect(written.password_salt).toMatch(/^pbkdf2:/);
@@ -102,9 +102,9 @@ it.each(["member", "outsider"] as const)("%s reads use the verified person's ide
 });
 
 it.each(["member", "outsider"] as const)("%s sign-in creates only a server-verified identity", async kind => {
-  state.row = { id: "own-id", status: "active", access_code: "fixture", member_code: "member-label", name: "Borrower label" };
+  state.row = { id: "own-id", status: "active", access_code: "FIXTUREFIXTUREFIXT", member_code: "member-label", name: "Borrower label" };
   const lookup = kind === "member" ? lookupMemberAccess : lookupOutsiderAccess;
-  expect(await (lookup as any)({ data: { code: "fixture" } })).toMatchObject({ ok: true });
+  expect(await (lookup as any)({ data: { code: "FIXTUREFIXTUREFIXT" } })).toMatchObject({ ok: true });
   expect(state.update).toHaveBeenCalledWith(expect.objectContaining({ kind, id: "own-id" }));
   expect(state.update.mock.calls[0]?.[0]).not.toHaveProperty("access_code");
 });

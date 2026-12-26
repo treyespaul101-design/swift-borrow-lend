@@ -1,3 +1,4 @@
+import { regenerateOutsiderCode } from "@/lib/outsiders.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -129,6 +130,7 @@ function OutsiderInfo({ borrower, onChange }: { borrower: any; onChange: () => v
     <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">{borrower.name}</h1>
+        <NewAccessCode id={borrower.id} />
         <span className="text-xs uppercase tracking-wide text-muted-foreground">Outsider · {borrower.status}</span>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -379,5 +381,30 @@ function Confirm({ title, description, onConfirm, children }: { title: string; d
         <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={onConfirm}>Delete</AlertDialogAction></AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+function NewAccessCode({ id }: { id: string }) {
+  const regenerate = useServerFn(regenerateOutsiderCode);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="my-2 space-y-1 text-sm">
+      <button
+        type="button"
+        disabled={busy}
+        className="h-11 rounded-md border border-border px-4 font-medium"
+        onClick={async () => {
+          if (!window.confirm("Create a new access code? The old code stops working.")) return;
+          setBusy(true);
+          try { setCode((await regenerate({ data: { id } })).access_code); }
+          catch (e) { window.alert((e as Error).message); }
+          finally { setBusy(false); }
+        }}
+      >
+        New access code
+      </button>
+      {code && <p>Send this privately: <b className="select-all font-mono">{code}</b></p>}
+    </div>
   );
 }

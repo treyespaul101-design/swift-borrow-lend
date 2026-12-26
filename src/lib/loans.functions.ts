@@ -1,3 +1,4 @@
+import { dbError } from "./db-error";
 import { activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -52,7 +53,7 @@ export const addLoan = createServerFn({ method: "POST" })
       notes: data.notes ?? null,
     };
     const { error, data: row } = await supabaseAdmin.from("loans").insert(payload as any).select().single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     await log(admin, "Added loan", data.member_id, `Principal ${data.principal}`);
     return row;
   });
@@ -126,7 +127,7 @@ export const addLoanPayment = createServerFn({ method: "POST" })
       interest_paid: data.interest_paid,
       notes: data.notes ?? null,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
 
     await refreshLoanStatus(supabaseAdmin, data.loan_id);
     await log(admin, "Added loan payment", loan.member_id, `int=${data.interest_paid} prin=${data.principal_paid}`);

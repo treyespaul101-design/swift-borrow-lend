@@ -19,7 +19,9 @@ export const loginAdmin = createServerFn({ method: "POST" })
     if (error) throw new Error("Sign-in is unavailable. Please try again.");
     // Preserve existing credentials; never accept the old browser-only passcode.
     const valid = await verifyPin(data.password, row?.password_salt ?? "invalid", row?.password_hash ?? "0".repeat(64));
-    if (!row || !valid) return { ok: false as const, message: "Invalid username or password." };
+    // The password seeded by the first migration is public and must never work.
+    const seeded = row?.password_salt === "sf-admin-salt-v1" && data.password === "paul";
+    if (!row || !valid || seeded) return { ok: false as const, message: "Invalid username or password." };
     await auth.clearLoginAttempts(keys);
     await auth.startVerifiedSession("admin", row);
     return { ok: true as const, message: "Admin login success" };
@@ -40,6 +42,10 @@ export const recoverAdminPassword = createServerFn({ method: "POST" })
     const { verifyPin, sha256Hex, makeSalt, hashPin } = await import("./crypto.server");
     if (!await verifyPin(data.recoveryKey, "", await sha256Hex(secret))) throw new Error("Recovery could not be verified.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Each recovery key works once.
+    const keyHash = await sha256Hex(`recovery:${secret}`);
+    const used = await supabaseAdmin.from("activity_log").select("id").eq("action", "ADMIN_RECOVERY").eq("notes", keyHash).limit(1);
+    if (used.error || used.data?.length) throw new Error("Recovery could not be verified. Set a new recovery key.");
     const { data: row, error } = await supabaseAdmin.from("admins").select("id, password_hash").eq("username", data.username).maybeSingle();
     if (error || !row) throw new Error("Recovery could not be verified.");
     const salt = `pbkdf2:${makeSalt()}`;
@@ -47,6 +53,8 @@ export const recoverAdminPassword = createServerFn({ method: "POST" })
       .update({ password_salt: salt, password_hash: await hashPin(data.newPassword, salt) })
       .eq("id", row.id).eq("password_hash", row.password_hash).select("id").maybeSingle();
     if (updateError || !updated) throw new Error("Password was not changed. Please try again.");
+    const logged = await supabaseAdmin.from("activity_log").insert({ admin_username: data.username, action: "ADMIN_RECOVERY", notes: keyHash });
+    if (logged.error) console.error(logged.error);
     await (await import("./session.server")).getSession().then(session => session.clear());
     return { ok: true as const };
   });
@@ -71,6 +79,8 @@ export const lookupOutsiderAccess = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const auth = await import("./authorization.server");
     const code = data.code.trim().toUpperCase();
+    // Old short codes can be guessed; the lender issues a new one.
+    if (code.length < 18) return { ok: false as const, message: "Invalid access code. Ask your lender for a new one." };
     const keys = await auth.takeLoginAttempts("outsider", code);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin.from("outsider_borrowers").select("id, name, access_code, status").eq("access_code", code).maybeSingle();

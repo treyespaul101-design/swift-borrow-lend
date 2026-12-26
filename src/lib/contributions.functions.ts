@@ -1,3 +1,4 @@
+import { dbError } from "./db-error";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -21,7 +22,7 @@ export const addContribution = createServerFn({ method: "POST" })
     const admin = await (await import("./authorization.server")).requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("contributions").insert(data);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     await log(admin, "Added contribution", data.member_id, `${data.amount} on ${data.date}`);
     return { ok: true };
   });

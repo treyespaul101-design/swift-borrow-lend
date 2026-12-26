@@ -1,3 +1,4 @@
+import { dbError } from "./db-error";
 import { activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -120,7 +121,7 @@ export const addOutsider = createServerFn({ method: "POST" })
       .insert({ ...(data as any), access_code: makeAccessCode() })
       .select()
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     await log(admin, "Added outsider borrower", `${data.name}`);
     return row;
   });
@@ -132,7 +133,7 @@ export const regenerateOutsiderCode = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const code = makeAccessCode();
     const { error } = await supabaseAdmin.from("outsider_borrowers").update({ access_code: code } as any).eq("id", data.id);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     await log(admin, "Regenerated outsider access code", data.id);
     return { access_code: code };
   });
@@ -144,7 +145,7 @@ export const updateOutsider = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { id, ...patch } = data;
     const { error } = await supabaseAdmin.from("outsider_borrowers").update(patch as any).eq("id", id);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     await log(admin, "Updated outsider borrower", id);
     return { ok: true };
   });
@@ -174,7 +175,7 @@ export const addOutsiderLoan = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const payload = { ...data, fund_cycle_end: data.fund_cycle_end || defaultFundCycleEnd(data.loan_date), notes: data.notes ?? null };
     const { data: row, error } = await supabaseAdmin.from("outsider_loans").insert(payload as any).select().single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     await log(admin, "Added outsider loan", `${data.outsider_id} ${data.principal}`);
     return row;
   });
@@ -233,7 +234,7 @@ export const addOutsiderPayment = createServerFn({ method: "POST" })
       outsider_loan_id: data.outsider_loan_id, date: data.date,
       principal_paid: data.principal_paid, interest_paid: data.interest_paid, notes: data.notes ?? null,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     await refreshOutsiderLoanStatus(supabaseAdmin, data.outsider_loan_id);
     await log(admin, "Added outsider payment", `int=${data.interest_paid} prin=${data.principal_paid}`);
     return { ok: true };
