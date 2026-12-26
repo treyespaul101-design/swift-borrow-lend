@@ -46,7 +46,7 @@ export const listMembers = createServerFn({ method: "GET" }).handler(async () =>
   const principalPaidByMember = new Map<string, number>();
   for (const l of loans ?? []) {
     principalByMember.set(l.member_id, (principalByMember.get(l.member_id) ?? 0) + Number(l.principal || 0));
-    principalPaidByMember.set(l.member_id, (principalPaidByMember.get(l.member_id) ?? 0) + (paidByLoan.get(l.id) ?? 0));
+    principalPaidByMember.set(l.member_id, (principalPaidByMember.get(l.member_id) ?? 0) + Math.min(paidByLoan.get(l.id) ?? 0, Number(l.principal || 0)));
   }
   return (members ?? []).map((m: any) => {
     const totalPaid = paidByMember.get(m.id) ?? 0;
@@ -195,21 +195,6 @@ export const deleteMember = createServerFn({ method: "POST" })
     throw new Error("Financial history is read-only. Deleting or overwriting existing records is disabled.");
   });
 
-// ---------- Helpers ----------
-function monthsElapsed(loanDate: string, today: Date) {
-  const a = new Date(loanDate);
-  let m = (today.getFullYear() - a.getFullYear()) * 12 + (today.getMonth() - a.getMonth());
-  if (today.getDate() < a.getDate()) m -= 1;
-  return Math.max(0, m);
-}
-function nextInterestDate(loanDate: string, today: Date) {
-  const a = new Date(loanDate);
-  const me = monthsElapsed(loanDate, today);
-  const next = new Date(a);
-  next.setMonth(a.getMonth() + me + 1);
-  return next.toISOString().slice(0, 10);
-}
-
 // ---------- Admin overview ----------
 export const getAdminOverview = createServerFn({ method: "GET" }).handler(async () => {
   await (await import("./authorization.server")).requireAdmin();
@@ -248,7 +233,7 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   const activeLoans = loans.filter((x) => x.status !== "paid").length;
 
   const today = new Date();
-  const { computeLoanState } = await import("./loan-math");
+  const { computeLoanState, nextInterestDate } = await import("./loan-math");
 
   type Reminder = {
     borrowerId: string;

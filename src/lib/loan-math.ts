@@ -1,36 +1,45 @@
 // Shared loan interest/advance-credit math.
 //
-// Fixes the bug where a principal payment made after an interest payment
-// caused the "Advance Interest Credit" bucket to inflate. We now walk
-// payments chronologically and track three buckets independently:
+// Interest is charged on each monthly anniversary of the loan date, on the
+// principal still unpaid at that point. Payments never restart the clock.
+// For short months the anniversary is the month's last day (Jan 31 -> Feb 28).
 //
-//   - remaining principal
-//   - interestOwed (accrued but not yet paid)
-//   - advance (interest overpayment credited to future cycles)
-//
-// Rules (matches the spec):
-//   • Interest accrues on the CURRENT remaining principal between events.
-//   • Interest payments first pay down interestOwed; the excess -> advance.
-//   • Principal payments only reduce remaining balance. They never move
-//     money into or out of the advance bucket, and they never look like
-//     interest.
-//   • Advance credit is consumed against newly accrued interest between
-//     events before that interest is added to interestOwed.
+//   - Interest payments clear interestDue first; the excess becomes advance.
+//   - Principal payments only reduce principal; overpayment becomes credit.
+//   - Advance is used against new interest before it is added to interestDue.
+
+/** Calendar date (YYYY-MM-DD). A Date is read in Philippine time. */
+function toISO(d: Date | string) {
+  if (typeof d === "string") return d.slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+}
+
+/** Adds months to the original date, clamping to the end of short months. */
+function addMonths(iso: string, months: number) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, lastDay)))
+    .toISOString()
+    .slice(0, 10);
+}
 
 export function monthsElapsed(from: string | Date, to: string | Date) {
-  const a = typeof from === "string" ? new Date(from) : from;
-  const b = typeof to === "string" ? new Date(to) : to;
-  let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
-  if (b.getDate() < a.getDate()) m -= 1;
+  const a = toISO(from);
+  const b = toISO(to);
+  let m =
+    (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 +
+    (Number(b.slice(5, 7)) - Number(a.slice(5, 7)));
+  if (m > 0 && addMonths(a, m) > b) m -= 1;
   return Math.max(0, m);
 }
 
 export function nextInterestDate(loanDate: string, asOf: Date | string = new Date()) {
-  const a = new Date(loanDate);
-  const me = monthsElapsed(loanDate, asOf);
-  const next = new Date(a);
-  next.setMonth(a.getMonth() + me + 1);
-  return next.toISOString().slice(0, 10);
+  return addMonths(toISO(loanDate), monthsElapsed(loanDate, asOf) + 1);
 }
 
 export type LoanLike = {
@@ -57,9 +66,7 @@ export type LoanState = {
   creditBalance: number;
 };
 
-function toISO(d: Date | string) {
-  return typeof d === "string" ? d : d.toISOString().slice(0, 10);
-}
+const cents = (n: number) => Math.round(n * 100) / 100;
 
 export function computeLoanState(
   loan: LoanLike,
@@ -67,7 +74,7 @@ export function computeLoanState(
   asOf: Date | string = new Date(),
 ): LoanState {
   const rate = Number(loan.monthly_interest_rate ?? 0.05);
-  const asOfISO = toISO(asOf);
+  const start = toISO(loan.loan_date);
   const sorted = [...(payments ?? [])].sort((a, b) =>
     String(a.date).localeCompare(String(b.date)),
   );
@@ -78,44 +85,38 @@ export function computeLoanState(
   let credit = 0;
   let principalPaidTotal = 0;
   let interestPaidTotal = 0;
-  let last = loan.loan_date;
+  let month = 1;
 
-  const events: Array<PaymentLike & { _sentinel?: boolean }> = [
-    ...sorted,
-    { date: asOfISO, principal_paid: 0, interest_paid: 0, _sentinel: true },
-  ];
-
-  for (const ev of events) {
-    const months = monthsElapsed(last, ev.date);
-    if (months > 0 && rem > 0) {
-      let newAccrual = months * rem * rate;
-      if (advance > 0 && newAccrual > 0) {
-        const use = Math.min(advance, newAccrual);
-        advance -= use;
-        newAccrual -= use;
-      }
-      if (newAccrual > 0) interestOwed += newAccrual;
+  const accrueThrough = (date: string) => {
+    while (addMonths(start, month) <= date) {
+      let accrual = cents(rem * rate);
+      const use = Math.min(advance, accrual);
+      advance = cents(advance - use);
+      accrual = cents(accrual - use);
+      interestOwed = cents(interestOwed + accrual);
+      month += 1;
     }
-    last = ev.date;
-    if (ev._sentinel) break;
+  };
 
-    let ip = Number(ev.interest_paid || 0);
+  for (const ev of sorted) {
+    accrueThrough(toISO(ev.date));
+
+    const ip = Number(ev.interest_paid || 0);
     if (ip > 0) {
-      interestPaidTotal += ip;
+      interestPaidTotal = cents(interestPaidTotal + ip);
       const pay = Math.min(ip, interestOwed);
-      interestOwed -= pay;
-      ip -= pay;
-      if (ip > 0) advance += ip; // only true excess interest -> advance
+      interestOwed = cents(interestOwed - pay);
+      advance = cents(advance + ip - pay);
     }
     const pp = Number(ev.principal_paid || 0);
     if (pp > 0) {
-      principalPaidTotal += pp;
+      principalPaidTotal = cents(principalPaidTotal + pp);
       const applied = Math.min(pp, rem);
-      const overpayment = pp - applied;
-      rem -= applied;
-      if (overpayment > 0) credit += overpayment;
+      rem = cents(rem - applied);
+      credit = cents(credit + pp - applied);
     }
   }
+  accrueThrough(toISO(asOf));
 
   return {
     remaining: rem,

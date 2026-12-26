@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMyDashboard } from "@/lib/members.functions";
+import { getOutsiderDashboard } from "@/lib/auth.functions";
+import { computeLoanState, nextInterestDate } from "@/lib/loan-math";
 import { StatCard } from "@/components/StatCard";
 import { peso, formatDate } from "@/lib/format";
 import { Wallet, HandCoins, TrendingUp, AlertCircle } from "lucide-react";
@@ -12,8 +14,55 @@ import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/borrower")({
   head: () => pageMeta("My Account", "View your Best Duo Sinking Fund contributions, balances, loans, and referred borrowers."),
-  component: MyDashboard,
+  component: BorrowerPage,
 });
+
+function BorrowerPage() {
+  const { data: user } = useCurrentUser();
+  return user?.kind === "outsider" ? <OutsiderDashboard id={user.outsiderId} /> : <MyDashboard />;
+}
+
+function OutsiderDashboard({ id }: { id: string }) {
+  const fn = useServerFn(getOutsiderDashboard);
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["outsiderDashboard", id],
+    queryFn: () => fn({ data: {} }),
+  });
+  if (isLoading) return <div className="text-sm text-muted-foreground">Loading…</div>;
+  if (error || !data) return <div className="text-sm text-destructive">{(error as Error)?.message || "Failed to load"}</div>;
+
+  return (
+    <div className="space-y-6">
+      <header className="rounded-lg border border-border bg-card p-5 shadow-sm">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Borrower</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{data.borrower.name}</h1>
+      </header>
+      {data.loans.length === 0 && <p className="text-sm text-muted-foreground">No loans on record.</p>}
+      {data.loans.map((l: any) => {
+        const st = computeLoanState(l, l.payments);
+        return (
+          <Section key={l.id} title={`Loan · ${peso(Number(l.principal))} · released ${formatDate(l.loan_date)}`}>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard label="Remaining" value={peso(st.remaining)} icon={HandCoins} />
+              <StatCard label="Interest Due" value={peso(st.interestDue)} icon={AlertCircle} />
+              <StatCard label="Credit" value={peso(st.creditBalance + st.advanceInterest)} icon={Wallet} />
+              <StatCard label="Next Interest Date" value={st.remaining > 0 ? formatDate(nextInterestDate(l.loan_date)) : "—"} icon={TrendingUp} />
+            </div>
+            {l.payments.length > 0 && (
+              <SimpleTable
+                head={["Date", "Principal", "Interest", "Notes"]}
+                rows={[...l.payments]
+                  .sort((a: any, b: any) => String(b.date).localeCompare(String(a.date)))
+                  .map((p: any) => [formatDate(p.date), peso(Number(p.principal_paid)), peso(Number(p.interest_paid)), p.notes ?? "—"])}
+                alignRight={[1, 2]}
+              />
+            )}
+          </Section>
+        );
+      })}
+    </div>
+  );
+}
 
 function MyDashboard() {
   const { data: currentUser, isLoading: authLoading } = useCurrentUser();
@@ -43,23 +92,16 @@ function MyDashboard() {
   const advance = balance > 0 ? balance : 0;
   const pending = balance < 0 ? -balance : 0;
 
-  const activeLoans = loans.filter((l) => l.status === "active");
-  const loanBalance = loans.reduce((s, l) => {
-    const paid = (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
-    return s + Math.max(0, Number(l.principal) - paid);
-  }, 0);
-  const interestPaid = loans.reduce(
-    (s, l) => s + (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0),
-    0,
-  );
-  const interestDue = activeLoans.reduce((s, l) => {
-    const paid = (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0);
-    const remaining = Math.max(0, Number(l.principal) - paid);
-    return s + remaining * Number(l.monthly_interest_rate || 0.05);
-  }, 0);
-  const nextDue = activeLoans
-    .map((l) => l.due_date)
-    .filter(Boolean)
+  const states = loans.map((l) => computeLoanState(l, l.loan_payments ?? []));
+  const loanBalance = states.reduce((s, st) => s + st.remaining, 0);
+  const interestPaid = states.reduce((s, st) => s + st.interestPaid, 0);
+  const open = loans
+    .map((l) => ({ l, st: computeLoanState(l, l.loan_payments ?? []) }))
+    .filter(({ st }) => st.remaining > 0 || st.interestDue > 0);
+  const interestDue = open.reduce((s, { st }) => s + st.interestDue, 0);
+  const nextDue = open
+    .filter(({ st }) => st.remaining > 0)
+    .map(({ l }) => nextInterestDate(l.loan_date))
     .sort()[0];
 
   return (
@@ -85,8 +127,8 @@ function MyDashboard() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           <StatCard label="Loan Balance" value={peso(loanBalance)} icon={HandCoins} tone={loanBalance > 0 ? "negative" : undefined} />
           <StatCard label="Interest Paid" value={peso(interestPaid)} icon={TrendingUp} tone="positive" />
-          <StatCard label="Interest Due (mo.)" value={peso(interestDue)} icon={AlertCircle} />
-          <StatCard label="Next Due" value={nextDue ? formatDate(nextDue) : "—"} icon={AlertCircle} />
+          <StatCard label="Interest Due" value={peso(interestDue)} icon={AlertCircle} />
+          <StatCard label="Next Interest Date" value={nextDue ? formatDate(nextDue) : "—"} icon={AlertCircle} />
         </div>
       )}
 
@@ -113,7 +155,7 @@ function MyDashboard() {
                   <div>
                     <div className="text-sm font-semibold">Loan · {peso(Number(l.principal))}</div>
                     <div className="text-xs text-muted-foreground">
-                      Released {formatDate(l.loan_date)} · 5% monthly on balance
+                      Released {formatDate(l.loan_date)} · {Number(l.monthly_interest_rate ?? 0.05) * 100}% monthly on balance
                     </div>
                   </div>
                   <StatusBadge status={l.status} />
