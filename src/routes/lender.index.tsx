@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getAdminOverview } from "@/lib/members.functions";
+import { PendingCard } from "@/components/PendingCard";
 import { CloseYearCard } from "@/components/CloseYearCard";
 import { importSeedData } from "@/lib/seed.functions";
 import { listPersonalLoans } from "@/lib/personal-loans.functions";
@@ -205,6 +206,8 @@ function AdminOverview() {
           </Button>
         </div>
       )}
+
+      <PendingCard start={(data as any).pending?.start ?? ""} rows={(data as any).pending?.rows ?? []} />
 
       <CloseYearCard cash={availableBal} collected={t.totalCollected} interest={interestTotal} closes={(data as any).closes ?? []} />
 

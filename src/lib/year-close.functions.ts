@@ -35,3 +35,24 @@ export const closeYear = createServerFn({ method: "POST" })
     if (error) throw new Error("The year was not closed. Please try again.");
     return { year };
   });
+
+export const FUND_START = "FUND_START";
+
+/** Latest owner-entered contribution start date, or "" if none. */
+export async function readStart(sb: any): Promise<string> {
+  const { data, error } = await sb.from("activity_log").select("notes").eq("action", FUND_START)
+    .order("created_at", { ascending: false }).limit(1);
+  if (error) throw new Error("Unable to load the start date.");
+  return data?.[0]?.notes ?? "";
+}
+
+export const setStartDate = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(d))
+  .handler(async ({ data }) => {
+    const admin = await (await import("./authorization.server")).requireAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("activity_log")
+      .insert({ admin_username: admin, action: FUND_START, notes: data.date });
+    if (error) throw new Error("The start date was not saved.");
+    return { date: data.date };
+  });

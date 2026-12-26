@@ -1,4 +1,5 @@
-import { readCloses } from "./year-close.functions";
+import { readCloses, readStart } from "./year-close.functions";
+import { pendingByMember } from "./pending";
 import { activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -306,17 +307,15 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   }
   reminders.sort((a, b) => a.nextInterestDate.localeCompare(b.nextInterestDate));
 
-  const byMember = new Map<string, number>();
-  for (const x of contributions) byMember.set(x.member_id, (byMember.get(x.member_id) ?? 0) + Number(x.amount));
-  let totalPending = 0;
-  for (const mm of members) {
-    const paid = byMember.get(mm.id) ?? 0;
-    const expected = Number(mm.starting_balance || 0);
-    const diff = expected - paid;
-    if (diff > 0) totalPending += diff;
-  }
+  const fundStart = await readStart(supabaseAdmin);
+  const todayPH = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(today);
+  // A start date from an already closed year no longer applies.
+  const start = fundStart > since ? fundStart : "";
+  const pendingRows = start ? pendingByMember(members, contributions, start, todayPH) : [];
+  const totalPending = pendingRows.reduce((sum2, x) => sum2 + x.pending, 0);
 
   return {
+    pending: { start, rows: pendingRows },
     closes,
     totals: {
       totalCollected,
