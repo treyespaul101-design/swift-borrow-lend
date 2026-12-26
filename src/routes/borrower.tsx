@@ -36,6 +36,8 @@ function OutsiderDashboard({ id }: { id: string }) {
       <header className="rounded-lg border border-border bg-card p-5 shadow-sm">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Borrower</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{data.borrower.name}</h1>
+        <button type="button" onClick={() => window.print()} className="no-print mt-3 h-11 rounded-md border border-border px-4 text-sm font-medium">Print statement</button>
+        <p className="hidden text-xs print:block">Statement printed {formatDate(new Date().toISOString())}</p>
       </header>
       {data.loans.length === 0 && <p className="text-sm text-muted-foreground">No loans on record.</p>}
       {data.loans.map((l: any) => {
@@ -109,6 +111,8 @@ function MyDashboard() {
       <header className="rounded-lg border border-border bg-card p-5 shadow-sm">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Member</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{m.name}</h1>
+        <button type="button" onClick={() => window.print()} className="no-print mt-3 h-11 rounded-md border border-border px-4 text-sm font-medium">Print statement</button>
+        <p className="hidden text-xs print:block">Statement printed {formatDate(new Date().toISOString())}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-foreground">{m.member_code}</span>
           <StatusBadge status={m.status} />

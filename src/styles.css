@@ -187,3 +187,13 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+.recharts-cartesian-grid line { stroke-opacity: 0.5; }
+.recharts-text { font-variant-numeric: tabular-nums; }
+
+@media print {
+  aside, footer, header.sticky, .no-print { display: none !important; }
+  :root, .dark { --foreground: #111; --card-foreground: #111; --muted-foreground: #444; --card: #fff; --border: #ccc; }
+  body { background: #fff !important; color: #111 !important; }
+  aside ~ div { padding-left: 0 !important; margin-left: 0 !important; }
+}

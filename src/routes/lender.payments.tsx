@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getReportsBundle } from "@/lib/reports.functions";
@@ -26,6 +26,7 @@ function PaymentsPage() {
     for (const p of data.payments ?? []) {
       merged.push({
         date: p.date, type: "Member Loan",
+        to: p.loans?.member_id ? "/lender/members/$id" : null, id: p.loans?.member_id,
         who: memberById.get(p.loans?.member_id)?.name ?? "—",
         principal: Number(p.principal_paid || 0),
         interest: Number(p.interest_paid || 0),
@@ -35,6 +36,7 @@ function PaymentsPage() {
     for (const p of data.outsiderPayments ?? []) {
       merged.push({
         date: p.date, type: "Outsider Loan",
+        to: p.outsider_loans?.outsider_id ? "/lender/outsiders/$id" : null, id: p.outsider_loans?.outsider_id,
         who: outsiderById.get(p.outsider_loans?.outsider_id)?.name ?? "—",
         principal: Number(p.principal_paid || 0),
         interest: Number(p.interest_paid || 0),
@@ -91,7 +93,7 @@ function PaymentsPage() {
                 <tr key={i} className="hover:bg-muted/20">
                   <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">{formatDate(r.date)}</td>
                   <td className="px-4 py-2.5"><span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide">{r.type}</span></td>
-                  <td className="px-4 py-2.5 font-medium">{r.who}</td>
+                  <td className="px-4 py-2.5 font-medium">{r.to ? <Link to={r.to} params={{ id: r.id } as never} className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline">{r.who} · Record payment</Link> : r.who}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{peso(r.principal)}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-success">{peso(r.interest)}</td>
                   <td className="px-4 py-2.5 text-xs text-muted-foreground">{r.notes}</td>
