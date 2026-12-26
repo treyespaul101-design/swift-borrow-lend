@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getAdminOverview } from "@/lib/members.functions";
+import { CloseYearCard } from "@/components/CloseYearCard";
 import { importSeedData } from "@/lib/seed.functions";
 import { listPersonalLoans } from "@/lib/personal-loans.functions";
 import { getReportsBundle } from "@/lib/reports.functions";
@@ -204,6 +205,8 @@ function AdminOverview() {
           </Button>
         </div>
       )}
+
+      <CloseYearCard cash={availableBal} collected={t.totalCollected} interest={interestTotal} closes={(data as any).closes ?? []} />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* ============ LEFT COLUMN ============ */}

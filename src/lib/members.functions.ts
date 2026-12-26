@@ -1,3 +1,4 @@
+import { readCloses } from "./year-close.functions";
 import { activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -35,12 +36,13 @@ export const listMembers = createServerFn({ method: "GET" }).handler(async () =>
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [{ data: members }, { data: contributions }, { data: loans }, { data: pays }] = await Promise.all([
     supabaseAdmin.from("members").select("id, member_code, name, contact, regular_amount, status, last_login, pin_is_temporary, starting_balance").order("name"),
-    activeRead(supabaseAdmin, "contributions").select("member_id, amount"),
+    activeRead(supabaseAdmin, "contributions").select("member_id, amount, date"),
     activeRead(supabaseAdmin, "loans").select("id, member_id, principal"),
     activeRead(supabaseAdmin, "loan_payments").select("loan_id, principal_paid"),
   ]);
   const paidByMember = new Map<string, number>();
-  for (const c of contributions ?? []) paidByMember.set(c.member_id, (paidByMember.get(c.member_id) ?? 0) + Number(c.amount || 0));
+  const since = (await readCloses(supabaseAdmin)).at(-1)?.date ?? "";
+  for (const c of (contributions ?? []).filter((x: any) => x.date > since)) paidByMember.set(c.member_id, (paidByMember.get(c.member_id) ?? 0) + Number(c.amount || 0));
   const paidByLoan = new Map<string, number>();
   for (const p of pays ?? []) paidByLoan.set(p.loan_id, (paidByLoan.get(p.loan_id) ?? 0) + Number(p.principal_paid || 0));
   const principalByMember = new Map<string, number>();
@@ -210,25 +212,36 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   ]);
 
   const members = m.data ?? [];
-  const contributions = c.data ?? [];
+  let contributions = c.data ?? [];
   const loans = l.data ?? [];
   const payments = p.data ?? [];
   const outsiders = ob.data ?? [];
   const outsiderLoans = ol.data ?? [];
   const outsiderPayments = op.data ?? [];
 
-  const totalCollected = contributions.reduce((s, x) => s + Number(x.amount || 0), 0);
+  let totalCollected = contributions.reduce((s, x) => s + Number(x.amount || 0), 0);
   const principalReleased = loans.reduce((s, x) => s + Number(x.principal || 0), 0);
   const principalPaid = payments.reduce((s, x) => s + Number(x.principal_paid || 0), 0);
-  const interestPaid = payments.reduce((s, x) => s + Number(x.interest_paid || 0), 0);
+  let interestPaid = payments.reduce((s, x) => s + Number(x.interest_paid || 0), 0);
   const outstanding = principalReleased - principalPaid;
 
   const outsiderPrincipal = outsiderLoans.reduce((s: number, x: any) => s + Number(x.principal || 0), 0);
   const outsiderPrincipalPaid = outsiderPayments.reduce((s: number, x: any) => s + Number(x.principal_paid || 0), 0);
-  const outsiderInterestPaid = outsiderPayments.reduce((s: number, x: any) => s + Number(x.interest_paid || 0), 0);
+  let outsiderInterestPaid = outsiderPayments.reduce((s: number, x: any) => s + Number(x.interest_paid || 0), 0);
   const outsiderOutstanding = outsiderPrincipal - outsiderPrincipalPaid;
 
-  const availableFund = totalCollected + interestPaid + outsiderInterestPaid - outstanding - outsiderOutstanding;
+  // Cash is all-time, less what was paid out at each year close.
+  const closes = await readCloses(supabaseAdmin);
+  const availableFund = totalCollected + interestPaid + outsiderInterestPaid - outstanding - outsiderOutstanding
+    - closes.reduce((s, x) => s + x.payout, 0);
+
+  // Collection and interest totals cover only the current fund year.
+  const since = closes.at(-1)?.date ?? "";
+  const sum = (rows: any[], key: string) => rows.filter((x) => x.date > since).reduce((s, x) => s + Number(x[key] || 0), 0);
+  contributions = contributions.filter((x) => x.date > since);
+  totalCollected = sum(contributions, "amount");
+  interestPaid = sum(payments, "interest_paid");
+  outsiderInterestPaid = sum(outsiderPayments, "interest_paid");
   const activeLoans = loans.filter((x) => x.status !== "paid").length;
 
   const today = new Date();
@@ -304,6 +317,7 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   }
 
   return {
+    closes,
     totals: {
       totalCollected,
       availableFund,
