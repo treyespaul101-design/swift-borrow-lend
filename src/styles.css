@@ -205,3 +205,15 @@ main thead th { position: sticky; top: 0; z-index: 1; background: var(--card); }
 @media print {
   main div:has(> table), .scroll-box { max-height: none !important; overflow: visible !important; }
 }
+
+/* Depth for charts and gentle motion for cards. */
+.recharts-pie { filter: drop-shadow(0 9px 6px rgb(0 0 0 / 0.45)); }
+.recharts-area-curve, .recharts-line-curve, .recharts-bar-rectangle { filter: drop-shadow(0 7px 4px rgb(0 0 0 / 0.4)); }
+.recharts-pie-sector { transition: opacity 0.2s; }
+.recharts-pie:hover .recharts-pie-sector:not(:hover) { opacity: 0.55; }
+@media (prefers-reduced-motion: no-preference) {
+  main section, main aside { transition: transform 0.2s, box-shadow 0.2s; }
+  @media (hover: hover) {
+    main section:hover, main aside:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgb(0 0 0 / 0.28); }
+  }
+}

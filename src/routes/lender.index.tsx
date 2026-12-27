@@ -10,8 +10,7 @@ import { getReportsBundle } from "@/lib/reports.functions";
 import { peso, formatDate } from "@/lib/format";
 import {
   TrendingUp, Landmark, Database,
-  UserPlus2, ArrowUp, ArrowDown, Receipt, ChevronDown, Filter,
-  Banknote, PiggyBank, LineChart as LineChartIcon, AlertTriangle,
+  UserPlus2, ArrowUp, ArrowDown, Receipt, ChevronDown, Banknote, PiggyBank, LineChart as LineChartIcon, AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import brandLogo from "@/assets/best-duo-sinking-fund-logo.svg";
-import { computeLoanState } from "@/lib/loan-math";
+import { computeLoanState, isOverdue } from "@/lib/loan-math";
 
 import { pageMeta } from "@/lib/seo";
 
@@ -100,17 +99,26 @@ function AdminOverview() {
         badge: "VERIFIED", badgeTone: "primary",
       });
     }
+    for (const l of bundle.outsiderLoans ?? []) {
+      rows.push({
+        ts: l.loan_date, kind: "New Outsider Loan",
+        who: outsiderById.get(l.outsider_id)?.name ?? "Outsider",
+        amount: Number(l.principal), direction: "out", icon: "down",
+        badge: l.status === "paid" ? "PAID" : "RELEASED",
+        badgeTone: l.status === "paid" ? "success" : "warning",
+      });
+    }
     for (const l of bundle.loans ?? []) {
       rows.push({
         ts: l.loan_date, kind: "New Member Loan",
         who: memberById.get(l.member_id)?.name ?? "Member",
         amount: Number(l.principal), direction: "out", icon: "down",
-        badge: l.status === "overdue" ? "OVERDUE" : "PENDING",
-        badgeTone: l.status === "overdue" ? "destructive" : "warning",
+        badge: l.status === "paid" ? "PAID" : "RELEASED",
+        badgeTone: l.status === "paid" ? "success" : "warning",
       });
     }
     rows.sort((a, b) => (a.ts < b.ts ? 1 : -1));
-    return rows.slice(0, 6);
+    return rows.slice(0, 100);
   }, [bundle, memberById, outsiderById]);
 
   const growth = useMemo(() => {
@@ -150,13 +158,13 @@ function AdminOverview() {
     let count = 0;
     let amountAtRisk = 0;
     for (const loan of bundle.loans ?? []) {
-      if (loan.status !== "overdue") continue;
+      if (!isOverdue(loan, memberPayments.get(loan.id) ?? [], today)) continue;
       const state = computeLoanState(loan, memberPayments.get(loan.id) ?? [], today);
       count += 1;
       amountAtRisk += state.remaining + state.interestDue;
     }
     for (const loan of bundle.outsiderLoans ?? []) {
-      if (loan.status !== "overdue") continue;
+      if (!isOverdue(loan, outsiderPayments.get(loan.id) ?? [], today)) continue;
       const state = computeLoanState(loan, outsiderPayments.get(loan.id) ?? [], today);
       count += 1;
       amountAtRisk += state.remaining + state.interestDue;
@@ -206,10 +214,6 @@ function AdminOverview() {
           </Button>
         </div>
       )}
-
-      <PendingCard start={(data as any).pending?.start ?? ""} rows={(data as any).pending?.rows ?? []} />
-
-      <CloseYearCard />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* ============ LEFT COLUMN ============ */}
@@ -518,23 +522,19 @@ function AdminOverview() {
 
         {/* ============ RIGHT COLUMN — Recent Activity ============ */}
         <aside className="min-w-0 rounded-lg border border-border bg-card p-5 shadow-card">
-          <div className="flex items-center justify-between">
+          <details open>
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between">
             <h2 className="text-lg font-bold">Recent Activity</h2>
-            <button
-              className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-muted/40 text-muted-foreground hover:text-foreground"
-              aria-label="Filter"
-            >
-              <Filter className="h-4 w-4" />
-            </button>
-          </div>
+            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+          </summary>
 
           {activity.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">No activity yet.</p>
           ) : (
             <>
-              <ul className="mt-4 divide-y divide-border">
+              <ul className="scroll-box mt-4 divide-y divide-border">
                 {activity.map((r, i) => (
-                  <li key={i} className="flex items-start gap-3 py-3 animate-fade-in" style={{ animationDelay: `${i * 60}ms` }}>
+                  <li key={i} className="flex items-start gap-3 py-3 animate-fade-in" style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}>
                     <ActivityIcon type={r.icon} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
@@ -556,17 +556,18 @@ function AdminOverview() {
                 ))}
               </ul>
 
-              <Link
-                to="/lender/activity"
-                className="mt-3 flex flex-col items-center justify-center gap-1 rounded-xl border border-border bg-muted/30 py-3 text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground transition-all hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
-              >
-                Scroll for more
-                <ChevronDown className="h-4 w-4" />
+              <Link to="/lender/activity" className="mt-3 flex min-h-11 items-center justify-center rounded-xl border border-border text-sm text-muted-foreground hover:text-primary">
+                View activity logs
               </Link>
             </>
           )}
+          </details>
         </aside>
       </div>
+
+      <PendingCard start={(data as any).pending?.start ?? ""} rows={(data as any).pending?.rows ?? []} />
+
+      <CloseYearCard />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { getReportsBundle } from "@/lib/reports.functions";
 import { peso, formatDate } from "@/lib/format";
 import { AlertTriangle } from "lucide-react";
 import { useMemo } from "react";
-import { computeLoanState } from "@/lib/loan-math";
+import { computeLoanState, isOverdue } from "@/lib/loan-math";
 
 import { pageMeta } from "@/lib/seo";
 
@@ -35,7 +35,7 @@ function OverduePage() {
     const today = new Date();
     const list: any[] = [];
     for (const l of data.loans ?? []) {
-      if (l.status !== "overdue") continue;
+      if (!isOverdue(l, paysByLoan.get(l.id) ?? [], today)) continue;
       const st = computeLoanState(l, paysByLoan.get(l.id) ?? [], today);
       list.push({
         who: memberById.get(l.member_id)?.name ?? "—",
@@ -47,7 +47,7 @@ function OverduePage() {
       });
     }
     for (const l of data.outsiderLoans ?? []) {
-      if (l.status !== "overdue") continue;
+      if (!isOverdue(l, opaysByLoan.get(l.id) ?? [], today)) continue;
       const st = computeLoanState(l, opaysByLoan.get(l.id) ?? [], today);
       list.push({
         who: outsiderById.get(l.outsider_id)?.name ?? "—",

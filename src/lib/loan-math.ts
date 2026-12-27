@@ -127,3 +127,20 @@ export function computeLoanState(
     creditBalance: credit,
   };
 }
+
+/**
+ * Overdue: still owing, and either interest that fell due before today is unpaid,
+ * or the loan's cycle end date has passed.
+ */
+export function isOverdue(
+  loan: LoanLike & { status?: string | null; fund_cycle_end?: string | null },
+  payments: PaymentLike[],
+  asOf: Date | string = new Date(),
+) {
+  if (loan.status === "paid") return false;
+  const today = toISO(asOf);
+  const yesterday = new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10);
+  const st = computeLoanState(loan, payments, yesterday);
+  if (st.remaining <= 0 && st.interestDue <= 0) return false;
+  return st.interestDue > 0 || Boolean(loan.fund_cycle_end && loan.fund_cycle_end < today);
+}

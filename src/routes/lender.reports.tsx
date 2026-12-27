@@ -1,3 +1,4 @@
+import { isOverdue } from "@/lib/loan-math";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -48,8 +49,9 @@ function ReportsPage() {
 
   const totals = overview?.totals ?? { totalCollected: 0, outstanding: 0, interestPaid: 0 };
   const ot = overview?.outsiderTotals ?? { balance: 0, interestCollected: 0 };
-  const overdue = (bundle?.loans ?? []).filter((l: any) => l.status === "overdue").length
-    + (bundle?.outsiderLoans ?? []).filter((l: any) => l.status === "overdue").length;
+  const overdue =
+    (bundle?.loans ?? []).filter((l: any) => isOverdue(l, (bundle?.payments ?? []).filter((x: any) => x.loan_id === l.id))).length +
+    (bundle?.outsiderLoans ?? []).filter((l: any) => isOverdue(l, (bundle?.outsiderPayments ?? []).filter((x: any) => x.outsider_loan_id === l.id))).length;
 
   const overpaymentCredit = useMemo(() => {
     if (!bundle) return 0;
