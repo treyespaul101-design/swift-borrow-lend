@@ -5,7 +5,7 @@ import { listPersonalLoans, addPersonalLoan } from "@/lib/personal-loans.functio
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { peso, formatDate } from "@/lib/format";
+import { peso, formatDate, todayPH } from "@/lib/format";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ function PersonalLoansPage() {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["personalLoans"], queryFn: () => fn() });
   const [open, setOpen] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayPH();
   const [form, setForm] = useState({ borrower_name: "", relationship: "", principal: 0, loan_date: today, notes: "" });
   const add = useMutation({
     mutationFn: () => addFn({ data: {

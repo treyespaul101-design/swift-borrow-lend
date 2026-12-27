@@ -1,3 +1,4 @@
+import { todayPH } from "@/lib/format";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -24,7 +25,7 @@ function BackupPage() {
         const ws = XLSX.utils.json_to_sheet(rows ?? []);
         XLSX.utils.book_append_sheet(wb, ws, sheet.slice(0, 31));
       });
-      XLSX.writeFile(wb, `sinking-fund-backup-${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.writeFile(wb, `sinking-fund-backup-${todayPH()}.xlsx`);
     },
     onSuccess: () => toast.success("Backup downloaded"),
     onError: (e: any) => toast.error(e?.message ?? "Backup failed"),

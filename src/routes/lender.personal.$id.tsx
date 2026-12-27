@@ -8,7 +8,7 @@ import {
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { peso, formatDate } from "@/lib/format";
+import { peso, formatDate, todayPH } from "@/lib/format";
 import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -119,7 +119,7 @@ function Payments({ loanId, payments, balance, onChange }: { loanId: string; pay
   const addFn = useServerFn(addPersonalPayment);
   const updFn = useServerFn(updatePersonalPayment);
   const delFn = useServerFn(deletePersonalPayment);
-  const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), principal_paid: 0, notes: "" });
+  const [pay, setPay] = useState({ date: todayPH(), principal_paid: 0, notes: "" });
   const add = useMutation({
     mutationFn: () => addFn({ data: { personal_loan_id: loanId, date: pay.date, principal_paid: Number(pay.principal_paid), notes: pay.notes || null } }),
     onSuccess: () => { setPay({ ...pay, principal_paid: 0, notes: "" }); onChange(); toast.success("Payment recorded"); },

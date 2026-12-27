@@ -14,7 +14,7 @@ import { useCurrentUser, useSignOut } from "@/lib/use-auth";
 import { useTheme } from "@/lib/theme";
 import { getAdminOverview, listMembers } from "@/lib/members.functions";
 import { listOutsiders } from "@/lib/outsiders.functions";
-import { formatDate, peso } from "@/lib/format";
+import { formatDate, peso, todayPH } from "@/lib/format";
 import brandLogo from "@/assets/best-duo-sinking-fund-logo.svg";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
@@ -294,8 +294,8 @@ function NotificationsBell() {
     const today = new Date();
     const soon = new Date(today);
     soon.setDate(soon.getDate() + 7);
-    const todayISO = today.toISOString().slice(0, 10);
-    const soonISO = soon.toISOString().slice(0, 10);
+    const todayISO = todayPH();
+    const soonISO = todayPH(Math.round((soon.getTime() - today.getTime()) / 86_400_000));
     const reminders = ((overview?.interestReminders ?? []) as any[])
       .filter((r) => Number(r.interestDue) > 0 && r.nextInterestDate <= soonISO)
       .slice(0, 4);

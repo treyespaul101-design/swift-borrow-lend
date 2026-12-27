@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getAdminOverview } from "@/lib/members.functions";
-import { peso, formatDate } from "@/lib/format";
+import { peso, formatDate, todayPH } from "@/lib/format";
 import { BellRing } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -22,7 +22,7 @@ function RemindersPage() {
   const [filter, setFilter] = useState<Filter>("all");
 
   const reminders = ((data as any)?.interestReminders ?? []) as any[];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayPH();
   const filtered = reminders.filter((r) => {
     if (filter === "members") return r.type === "Member Borrower";
     if (filter === "outsiders") return r.type === "Outsider Borrower";

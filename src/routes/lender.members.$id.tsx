@@ -8,11 +8,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { peso, formatDate } from "@/lib/format";
+import { peso, formatDate, todayPH } from "@/lib/format";
 import { ArrowLeft, KeyRound, Trash2, Plus, Save, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cycleDateOptions, defaultCycleDate, isCycleDate } from "@/lib/contribution-dates";
-import { computeLoanState } from "@/lib/loan-math";
+import { computeLoanState, nextInterestDate } from "@/lib/loan-math";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -386,24 +386,11 @@ function defaultFundCycleEnd(loanDate: string) {
   const d = new Date(loanDate);
   return `${d.getFullYear()}-12-31`;
 }
-function monthsElapsed(loanDate: string, today: Date) {
-  const a = new Date(loanDate);
-  let m = (today.getFullYear() - a.getFullYear()) * 12 + (today.getMonth() - a.getMonth());
-  if (today.getDate() < a.getDate()) m -= 1;
-  return Math.max(0, m);
-}
-function nextInterestDate(loanDate: string, today: Date) {
-  const a = new Date(loanDate);
-  const me = monthsElapsed(loanDate, today);
-  const next = new Date(a);
-  next.setMonth(a.getMonth() + me + 1);
-  return next.toISOString().slice(0, 10);
-}
 
 function LoansSection({ memberId, loans, onChange }: { memberId: string; loans: any[]; onChange: () => void }) {
   const addFn = useServerFn(addLoan);
   const [open, setOpen] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayPH();
   const [form, setForm] = useState({
     principal: 0,
     loan_date: today,
@@ -528,7 +515,7 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
     onError: (e: any) => toast.error(e?.message ?? "Update failed"),
   });
 
-  const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), principal_paid: 0, interest_paid: 0, notes: "" });
+  const [pay, setPay] = useState({ date: todayPH(), principal_paid: 0, interest_paid: 0, notes: "" });
   const addP = useMutation({
     mutationFn: () =>
       addPay({ data: { loan_id: loan.id, date: pay.date, principal_paid: Number(pay.principal_paid) || 0, interest_paid: Number(pay.interest_paid) || 0, notes: pay.notes || null } }),
@@ -549,16 +536,13 @@ function LoanCard({ loan, onChange }: { loan: any; onChange: () => void }) {
     onSuccess: () => { onChange(); toast.success("Loan deleted"); },
   });
 
-  // Running balances for the history table
-  let runP = 0, runI = 0;
-  const accruedAtPayment = (d: string) => Math.max(0, monthsElapsed(loan.loan_date, new Date(d)) * (Number(loan.principal) - runP) * rate);
-  const historyRows = payments.map((p: any) => {
-    const balBefore = Number(loan.principal) - runP;
-    const intDueBefore = Math.max(0, accruedAtPayment(p.date) - runI);
+  // Running balances for the history table, using the shared loan formula.
+  let runP = 0;
+  const historyRows = payments.map((p: any, i: number) => {
+    const balBefore = Math.max(0, Number(loan.principal) - runP);
     runP += Number(p.principal_paid || 0);
-    runI += Number(p.interest_paid || 0);
-    const balAfter = Number(loan.principal) - runP;
-    const intDueAfter = Math.max(0, intDueBefore - Number(p.interest_paid || 0));
+    const balAfter = Math.max(0, Number(loan.principal) - runP);
+    const intDueAfter = computeLoanState(loan, payments.slice(0, i + 1), p.date).interestDue;
     return { p, balBefore, balAfter, intDueAfter };
   });
 

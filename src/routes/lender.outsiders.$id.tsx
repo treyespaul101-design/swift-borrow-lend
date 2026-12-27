@@ -10,11 +10,11 @@ import {
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { peso, formatDate } from "@/lib/format";
+import { peso, formatDate, todayPH } from "@/lib/format";
 import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { computeLoanState } from "@/lib/loan-math";
+import { computeLoanState, nextInterestDate } from "@/lib/loan-math";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -28,18 +28,6 @@ export const Route = createFileRoute("/lender/outsiders/$id")({
 });
 
 function defaultFundCycleEnd(d: string) { return `${new Date(d).getFullYear()}-12-31`; }
-function monthsElapsed(loanDate: string, today: Date) {
-  const a = new Date(loanDate);
-  let m = (today.getFullYear() - a.getFullYear()) * 12 + (today.getMonth() - a.getMonth());
-  if (today.getDate() < a.getDate()) m -= 1;
-  return Math.max(0, m);
-}
-function nextInterestDate(loanDate: string, today: Date) {
-  const a = new Date(loanDate);
-  const me = monthsElapsed(loanDate, today);
-  const next = new Date(a); next.setMonth(a.getMonth() + me + 1);
-  return next.toISOString().slice(0, 10);
-}
 
 function OutsiderProfile() {
   const { id } = Route.useParams();
@@ -160,7 +148,7 @@ function OutsiderInfo({ borrower, onChange }: { borrower: any; onChange: () => v
 function OutsiderLoans({ outsiderId, loans, onChange }: { outsiderId: string; loans: any[]; onChange: () => void }) {
   const addFn = useServerFn(addOutsiderLoan);
   const [open, setOpen] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayPH();
   const [form, setForm] = useState({
     principal: 0, loan_date: today, fund_cycle_end: defaultFundCycleEnd(today),
     monthly_interest_rate: 0.05, status: "active" as const, notes: "",
@@ -217,13 +205,12 @@ function OutsiderLoanCard({ loan, onChange }: { loan: any; onChange: () => void 
   const remaining = Math.max(0, Number(loan.principal) - pPaid);
   const today = new Date();
   const rate = Number(loan.monthly_interest_rate || 0.05);
-  const me = monthsElapsed(loan.loan_date, today);
-  const interestDue = Math.max(0, me * remaining * rate - iPaid);
+    const interestDue = computeLoanState(loan, payments, today).interestDue;
   const interestThisMonth = remaining * rate;
   const nextDate = nextInterestDate(loan.loan_date, today);
   const creditBalance = computeLoanState(loan, payments, today).creditBalance;
 
-  const [pay, setPay] = useState({ date: new Date().toISOString().slice(0, 10), principal_paid: 0, interest_paid: 0, notes: "" });
+  const [pay, setPay] = useState({ date: todayPH(), principal_paid: 0, interest_paid: 0, notes: "" });
   const addP = useMutation({
     mutationFn: () => addPay({ data: { outsider_loan_id: loan.id, date: pay.date, principal_paid: Number(pay.principal_paid) || 0, interest_paid: Number(pay.interest_paid) || 0, notes: pay.notes || null } }),
     onSuccess: () => { setPay({ ...pay, principal_paid: 0, interest_paid: 0, notes: "" }); onChange(); toast.success("Payment recorded"); },
@@ -240,10 +227,9 @@ function OutsiderLoanCard({ loan, onChange }: { loan: any; onChange: () => void 
 
   let runP = 0, runI = 0;
   const rows = payments.map((p: any) => {
-    const intBefore = Math.max(0, monthsElapsed(loan.loan_date, new Date(p.date)) * (Number(loan.principal) - runP) * rate - runI);
     runP += Number(p.principal_paid || 0); runI += Number(p.interest_paid || 0);
     const balAfter = Number(loan.principal) - runP;
-    const intDueAfter = Math.max(0, intBefore - Number(p.interest_paid || 0));
+    const intDueAfter = computeLoanState(loan, payments.slice(0, payments.indexOf(p) + 1), p.date).interestDue;
     return { p, balAfter, intDueAfter };
   });
 
