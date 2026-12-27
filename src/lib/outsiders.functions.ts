@@ -122,7 +122,7 @@ export const addOutsider = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw dbError(error);
-    await log(admin, "Added outsider borrower", `${data.name}`);
+    await log(admin, "Added outsider borrower", "");
     return row;
   });
 
@@ -176,7 +176,7 @@ export const addOutsiderLoan = createServerFn({ method: "POST" })
     const payload = { ...data, fund_cycle_end: data.fund_cycle_end || defaultFundCycleEnd(data.loan_date), notes: data.notes ?? null };
     const { data: row, error } = await supabaseAdmin.from("outsider_loans").insert(payload as any).select().single();
     if (error) throw dbError(error);
-    await log(admin, "Added outsider loan", `${data.outsider_id} ${data.principal}`);
+    await log(admin, "Added outsider loan", data.outsider_id);
     return row;
   });
 
@@ -236,7 +236,7 @@ export const addOutsiderPayment = createServerFn({ method: "POST" })
     });
     if (error) throw dbError(error);
     await refreshOutsiderLoanStatus(supabaseAdmin, data.outsider_loan_id);
-    await log(admin, "Added outsider payment", `int=${data.interest_paid} prin=${data.principal_paid}`);
+    await log(admin, "Added outsider payment", "");
     return { ok: true };
   });
 

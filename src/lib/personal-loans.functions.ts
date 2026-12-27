@@ -61,7 +61,7 @@ export const addPersonalLoan = createServerFn({ method: "POST" })
       notes: data.notes ?? null,
     }).select().single();
     if (error) throw dbError(error);
-    await log(admin, "Added personal loan", `${data.borrower_name} ${data.principal}`);
+    await log(admin, "Added personal loan", "");
     return row;
   });
 
@@ -111,7 +111,7 @@ export const addPersonalPayment = createServerFn({ method: "POST" })
     });
     if (error) throw dbError(error);
     await refreshStatus(sb, data.personal_loan_id);
-    await log(admin, "Added personal payment", `${data.principal_paid}`);
+    await log(admin, "Added personal payment", "");
     return { ok: true };
   });
 
