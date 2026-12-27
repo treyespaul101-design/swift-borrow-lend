@@ -37,6 +37,9 @@ export const recoverAdminPassword = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const auth = await import("./authorization.server");
     await auth.takeLoginAttempts("admin-recovery", data.username);
+    // The owner config binds recovery to one administrator, never an arbitrary target.
+    const owner = process.env["ADMIN_RECOVERY_USERNAME"] ?? "admin";
+    if (data.username !== owner) throw new Error("Recovery could not be verified.");
     const secret = process.env["ADMIN_RECOVERY_SECRET"];
     if (!secret || secret.length < 32) throw new Error("Password recovery is not configured. Add ADMIN_RECOVERY_SECRET in Project Settings → Secrets first.");
     const { verifyPin, sha256Hex, makeSalt, hashPin } = await import("./crypto.server");
@@ -49,12 +52,11 @@ export const recoverAdminPassword = createServerFn({ method: "POST" })
     const { data: row, error } = await supabaseAdmin.from("admins").select("id, password_hash").eq("username", data.username).maybeSingle();
     if (error || !row) throw new Error("Recovery could not be verified.");
     const salt = `pbkdf2:${makeSalt()}`;
-    const { data: updated, error: updateError } = await supabaseAdmin.from("admins")
-      .update({ password_salt: salt, password_hash: await hashPin(data.newPassword, salt) })
-      .eq("id", row.id).eq("password_hash", row.password_hash).select("id").maybeSingle();
-    if (updateError || !updated) throw new Error("Password was not changed. Please try again.");
-    const logged = await supabaseAdmin.from("activity_log").insert({ admin_username: data.username, action: "ADMIN_RECOVERY", notes: keyHash });
-    if (logged.error) console.error(logged.error);
+    const { data: recovered, error: recoveryError } = await supabaseAdmin.rpc("recover_owner_password", {
+      _username: owner, _expected_hash: row.password_hash, _salt: salt,
+      _hash: await hashPin(data.newPassword, salt), _key_hash: keyHash,
+    });
+    if (recoveryError || recovered !== true) throw new Error("Password was not changed. Please try again with a new recovery key.");
     await (await import("./session.server")).getSession().then(session => session.clear());
     return { ok: true as const };
   });

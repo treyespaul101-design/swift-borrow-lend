@@ -29,6 +29,13 @@
       "when": 1798255651538,
       "tag": "0003_append_only_financial_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798353499646,
+      "tag": "0004_atomic_owner_recovery",
+      "breakpoints": true
     }
   ]
 }

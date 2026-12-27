@@ -3,7 +3,7 @@ import { assertRole, validateIdentity, withoutCredentials } from "../lib/securit
 import { hashPin, verifyPin } from "../lib/crypto.server";
 
 const state = vi.hoisted(() => ({ data: {} as any, row: null as any, queryError: null as any,
-  clear: vi.fn(async () => {}), update: vi.fn(async (_session: unknown) => {}), rpc: vi.fn(async () => ({ data: true, error: null })), from: vi.fn(), write: vi.fn(), filter: vi.fn(),
+  clear: vi.fn(async () => {}), update: vi.fn(async (_session: unknown) => {}), rpc: vi.fn(async (_name: string, _args?: unknown) => ({ data: true, error: null })), from: vi.fn(), write: vi.fn(), filter: vi.fn(),
 }));
 vi.mock("../lib/session.server", () => ({ getSession: async () => ({ data: state.data, clear: state.clear, update: state.update }) }));
 vi.mock("@tanstack/react-start/server", () => ({ getRequestHeader: () => "test-address" }));
@@ -75,11 +75,12 @@ it("verified recovery updates only credentials, protects against concurrent chan
   state.row = { id: "admin-id", password_hash: "previous-hash" };
   expect(await (recoverAdminPassword as any)({ data: { username: "admin", recoveryKey: key, newPassword: "test-fixture-password" } })).toEqual({ ok: true });
   expect(state.from.mock.calls.every(([table]) => ["admins", "activity_log"].includes(table))).toBe(true);
-  expect(Object.keys(state.write.mock.calls[0]?.[0] ?? {}).sort()).toEqual(["password_hash", "password_salt"]);
-  const written = state.write.mock.calls[0]?.[0];
-  expect(written.password_salt).toMatch(/^pbkdf2:/);
-  expect(await verifyPin("test-fixture-password", written.password_salt, written.password_hash)).toBe(true);
-  expect(state.filter).toHaveBeenCalledWith("password_hash", "previous-hash");
+  const written = state.rpc.mock.calls.find(([name]) => name === "recover_owner_password")?.[1] as any;
+  expect(written._salt).toMatch(/^pbkdf2:/);
+  expect(await verifyPin("test-fixture-password", written._salt, written._hash)).toBe(true);
+  expect(written._expected_hash).toBe("previous-hash");
+  expect(written._username).toBe("admin");
+  expect(state.write).not.toHaveBeenCalled();
   expect(state.clear).toHaveBeenCalled();
 });
 
@@ -202,4 +203,19 @@ describe("every admin endpoint enforces authorization", () => {
       });
     }
   }
+});
+
+it("owner recovery cannot target a different administrator", async () => {
+  vi.stubEnv("ADMIN_RECOVERY_SECRET", "test-fixture-owner-key-".repeat(2));
+  await expect((recoverAdminPassword as any)({ data: { username: "other-admin", recoveryKey: "x".repeat(32), newPassword: "test-fixture-password" } })).rejects.toThrow("could not be verified");
+  expect(state.from).not.toHaveBeenCalled();
+});
+
+it("failed atomic recovery cannot report success or clear the session", async () => {
+  const key = "test-fixture-owner-key-".repeat(2);
+  vi.stubEnv("ADMIN_RECOVERY_SECRET", key);
+  state.row = { id: "admin-id", password_hash: "previous-hash" };
+  state.rpc.mockImplementation(async (name: string) => ({ data: name !== "recover_owner_password", error: null }));
+  await expect((recoverAdminPassword as any)({ data: { username: "admin", recoveryKey: key, newPassword: "test-fixture-password" } })).rejects.toThrow("Password was not changed");
+  expect(state.clear).not.toHaveBeenCalled();
 });

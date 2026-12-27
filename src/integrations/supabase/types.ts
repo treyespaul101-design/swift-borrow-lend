@@ -547,6 +547,25 @@ export type Database = {
         }
         Relationships: []
       }
+      used_admin_recovery_keys: {
+        Row: {
+          admin_id: string
+          key_hash: string
+          used_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_id: string
+          key_hash: string
+          used_at?: string
+        }
+        Update: {
+          admin_id?: string
+          key_hash?: string
+          used_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       active_contributions: {
@@ -870,6 +889,16 @@ export type Database = {
           _table: string
         }
         Returns: string
+      }
+      recover_owner_password: {
+        Args: {
+          _expected_hash: string
+          _hash: string
+          _key_hash: string
+          _salt: string
+          _username: string
+        }
+        Returns: boolean
       }
       return_sign_in_attempt: { Args: { _key: string }; Returns: undefined }
       take_sign_in_attempt: {
