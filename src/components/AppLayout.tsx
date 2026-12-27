@@ -282,11 +282,7 @@ function ThemeToggle({ mode, toggle }: { mode: "light" | "dark"; toggle: () => v
 }
 
 function NotificationsBell() {
-  const membersFn = useServerFn(listMembers);
-  const outsidersFn = useServerFn(listOutsiders);
   const overviewFn = useServerFn(getAdminOverview);
-  const { data: members = [] } = useQuery<any[]>({ queryKey: ["members"], queryFn: () => membersFn() as any });
-  const { data: outsiders = [] } = useQuery<any[]>({ queryKey: ["outsiders"], queryFn: () => outsidersFn() as any });
   const { data: overview } = useQuery<any>({ queryKey: ["adminOverview"], queryFn: () => overviewFn() as any });
 
   const items = useMemo(() => {
@@ -298,7 +294,7 @@ function NotificationsBell() {
     const soonISO = todayPH(Math.round((soon.getTime() - today.getTime()) / 86_400_000));
     const reminders = ((overview?.interestReminders ?? []) as any[])
       .filter((r) => Number(r.interestDue) > 0 && r.nextInterestDate <= soonISO)
-      .slice(0, 4);
+;
     reminders.forEach((r) => {
       const outsider = r.type === "Outsider Borrower";
       const overdue = r.nextInterestDate <= todayISO;
@@ -310,31 +306,37 @@ function NotificationsBell() {
         alert: overdue,
       });
     });
-    outsiders.slice(0, 3).forEach((o: any) =>
-      list.push({ icon: UserPlus2, label: `Outsider: ${o.name}`, hint: "Recent borrower activity", to: `/lender/outsiders/${o.id}` }),
-    );
-    members.slice(0, 3).forEach((m: any) =>
-      list.push({ icon: Users, label: `Member: ${m.name}`, hint: "Check reminders and loans", to: `/lender/members/${m.id}` }),
-    );
-    return list.slice(0, 6);
-  }, [members, outsiders, overview]);
+    return list;
+  }, [overview]);
+
+  // The badge clears once the menu is opened, and returns only when the list changes.
+  const signature = items.map((i) => `${i.to}|${i.label}|${i.hint}`).join(";");
+  const [seen, setSeen] = useState("");
+  useEffect(() => {
+    try { setSeen(localStorage.getItem("seenNotifications") ?? ""); } catch { /* storage blocked */ }
+  }, []);
+  const markSeen = (open: boolean) => {
+    if (!open) return;
+    setSeen(signature);
+    try { localStorage.setItem("seenNotifications", signature); } catch { /* storage blocked */ }
+  };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={markSeen}>
       <DropdownMenuTrigger asChild>
         <button
           className="relative inline-flex rounded-xl border border-border bg-muted/40 p-2.5 text-muted-foreground hover:text-foreground"
           aria-label="Notifications"
         >
           <Bell className="h-4 w-4" />
-          {items.length > 0 && (
+          {items.length > 0 && signature !== seen && (
             <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white">
               {items.length}
             </span>
           )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
+      <DropdownMenuContent align="end" className="max-h-[70vh] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto">
         <DropdownMenuLabel>Notifications</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {items.length === 0 && (

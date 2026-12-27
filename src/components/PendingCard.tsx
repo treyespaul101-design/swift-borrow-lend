@@ -36,12 +36,14 @@ export function PendingCard({ start, rows }: { start: string; rows: Row[] }) {
         <>
           <p className="text-2xl font-semibold">{peso(owing.reduce((s, r) => s + r.pending, 0))}</p>
           {owing.length === 0 && <p className="text-sm">No pending contributions.</p>}
+          <div className="scroll-box space-y-2">
           {owing.map((r) => (
             <p key={r.id} className="flex justify-between gap-3 border-t border-border pt-2 text-sm">
               <span>{r.name} · paid {peso(r.paid)} of {peso(r.expected)}</span>
               <b>{peso(r.pending)}</b>
             </p>
           ))}
+          </div>
         </>
       )}
     </section>

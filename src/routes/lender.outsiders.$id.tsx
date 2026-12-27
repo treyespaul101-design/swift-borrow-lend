@@ -1,3 +1,4 @@
+import { LoanBox, sortLoans } from "@/components/LoanBox";
 import { regenerateOutsiderCode } from "@/lib/outsiders.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -186,7 +187,9 @@ function OutsiderLoans({ outsiderId, loans, onChange }: { outsiderId: string; lo
       )}
       <div className="mt-4 space-y-4">
         {loans.length === 0 && <p className="text-sm text-muted-foreground">No loans on record.</p>}
-        {loans.map((l) => <OutsiderLoanCard key={l.id} loan={l} onChange={onChange} />)}
+        <div className="scroll-box space-y-3">
+          {sortLoans<any>(loans).map((l) => <LoanBox key={l.id} loan={l} payments={l.outsider_loan_payments ?? l.payments}><OutsiderLoanCard loan={l} onChange={onChange} /></LoanBox>)}
+        </div>
       </div>
     </section>
   );

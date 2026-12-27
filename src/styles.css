@@ -197,3 +197,11 @@
   body { background: #fff !important; color: #111 !important; }
   aside ~ div { padding-left: 0 !important; margin-left: 0 !important; }
 }
+
+/* Long tables and loan lists scroll inside their own box, with headings kept in view. */
+main div:has(> table) { max-height: 65vh; overflow: auto; -webkit-overflow-scrolling: touch; }
+main thead th { position: sticky; top: 0; z-index: 1; background: var(--card); }
+.scroll-box { max-height: 70vh; overflow-y: auto; }
+@media print {
+  main div:has(> table), .scroll-box { max-height: none !important; overflow: visible !important; }
+}

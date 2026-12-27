@@ -1,3 +1,4 @@
+import { LoanBox, sortLoans } from "@/components/LoanBox";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -465,7 +466,9 @@ function LoansSection({ memberId, loans, onChange }: { memberId: string; loans: 
 
       <div className="mt-4 space-y-4">
         {loans.length === 0 && <p className="text-sm text-muted-foreground">No loans on record.</p>}
-        {loans.map((l) => <LoanCard key={l.id} loan={l} onChange={onChange} />)}
+        <div className="scroll-box space-y-3">
+          {sortLoans<any>(loans).map((l) => <LoanBox key={l.id} loan={l} payments={l.loan_payments ?? l.payments}><LoanCard loan={l} onChange={onChange} /></LoanBox>)}
+        </div>
       </div>
     </section>
   );
