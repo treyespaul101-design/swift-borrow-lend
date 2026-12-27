@@ -142,6 +142,31 @@ export type Database = {
         }
         Relationships: []
       }
+      fund_year_snapshots: {
+        Row: {
+          admin_username: string
+          closed_on: string
+          created_at: string
+          snapshot: NonNullable<Json>
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          admin_username: string
+          closed_on: string
+          created_at?: string
+          snapshot: NonNullable<Json>
+          year: number
+        }
+        Update: {
+          admin_username?: string
+          closed_on?: string
+          created_at?: string
+          snapshot?: NonNullable<Json>
+          year?: number
+        }
+        Relationships: []
+      }
       loan_payments: {
         Row: {
           created_at: string
@@ -880,6 +905,15 @@ export type Database = {
       }
     }
     Functions: {
+      close_fund_year: {
+        Args: {
+          _admin: string
+          _carry: number
+          _fingerprint: string
+          _year: number
+        }
+        Returns: Json
+      }
       correct_financial_entry: {
         Args: {
           _admin: string
@@ -890,6 +924,7 @@ export type Database = {
         }
         Returns: string
       }
+      preview_fund_year: { Args: Record<PropertyKey, never>; Returns: Json }
       recover_owner_password: {
         Args: {
           _expected_hash: string

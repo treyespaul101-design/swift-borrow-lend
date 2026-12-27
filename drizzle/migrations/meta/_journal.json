@@ -36,6 +36,13 @@
       "when": 1798353499646,
       "tag": "0004_atomic_owner_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798353587872,
+      "tag": "0005_immutable_fund_year_snapshots",
+      "breakpoints": true
     }
   ]
 }

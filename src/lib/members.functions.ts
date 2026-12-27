@@ -1,5 +1,5 @@
 import { dbError } from "./db-error";
-import { readCloses, readStart } from "./year-close.functions";
+import { readCloses, readStart } from "./year-close.server";
 import { pendingByMember } from "./pending";
 import { activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
