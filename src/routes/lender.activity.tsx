@@ -1,3 +1,4 @@
+import { RecentActivity } from "@/components/RecentActivity";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -30,6 +31,7 @@ function ActivityPage() {
 
   return (
     <div className="space-y-4 animate-fade-in">
+      <RecentActivity />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">System</p>
