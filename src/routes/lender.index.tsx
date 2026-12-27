@@ -209,7 +209,7 @@ function AdminOverview() {
 
       <PendingCard start={(data as any).pending?.start ?? ""} rows={(data as any).pending?.rows ?? []} />
 
-      <CloseYearCard cash={availableBal} collected={t.totalCollected} interest={interestTotal} closes={(data as any).closes ?? []} />
+      <CloseYearCard />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* ============ LEFT COLUMN ============ */}
