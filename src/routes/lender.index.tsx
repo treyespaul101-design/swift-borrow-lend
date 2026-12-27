@@ -1,3 +1,4 @@
+import { KpiCards, TrendsChart } from "@/components/KpiCards";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -218,66 +219,17 @@ function AdminOverview() {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* ============ LEFT COLUMN ============ */}
         <div className="space-y-5">
-          {/* Hero card */}
-          <div className="relative overflow-hidden rounded-lg border border-border bg-card p-5 shadow-card sm:p-8">
-            <div className="relative flex items-start justify-between gap-6">
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-success">
-                  Total Fund Collected
-                </p>
-                <div className="mt-2 flex flex-wrap items-baseline gap-3">
-                  <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
-                    {peso(t.totalCollected)}
-                  </h1>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">
-                    <TrendingUp className="h-3.5 w-3.5" /> +{trendPct}%
-                  </span>
-                </div>
-                <p className="mt-3 max-w-lg text-sm text-muted-foreground">
-                  Aggregate total of all active savings goals and community contributions for the current fiscal cycle.
-                </p>
-              </div>
-              <div className="hidden shrink-0 sm:block">
-                <div className="grid h-24 w-24 place-items-center rounded-2xl border border-border bg-background/40 backdrop-blur">
-                  <Banknote className="h-12 w-12 text-success" strokeWidth={1.4} />
-                </div>
-              </div>
-            </div>
-          </div>
+          <KpiCards bundle={bundle} collected={t.totalCollected} available={availableBal} outstanding={outstanding} interest={interestTotal} />
 
-          {/* Summary cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <MiniStat
-              label="Available Balance"
-              value={peso(availableBal)}
-              icon={Landmark}
-              pct={pctAvail}
-              barClass="bg-success"
-            />
-            <MiniStat
-              label="Outstanding Loans"
-              value={peso(outstanding)}
-              icon={Receipt}
-              pct={pctOut}
-              barClass="bg-primary"
-            />
-            <MiniStat
-              label="Interest Collected"
-              value={peso(interestTotal)}
-              icon={TrendingUp}
-              pct={pctInt}
-              barClass="bg-gradient-primary"
-            />
-            <MiniStat
+          <MiniStat
               label="Overdue Loans"
               value={String(overdueSummary.count)}
-              hint={`${peso(overdueSummary.amountAtRisk)} at risk`}
+              hint={`${peso(overdueSummary.amountAtRisk)} still owed on late loans, including unpaid interest`}
               icon={AlertTriangle}
               pct={overdueSummary.count > 0 ? 100 : 0}
               barClass="bg-destructive"
               tone="destructive"
             />
-          </div>
 
           {/* Members + Borrowers + Fund Breakdown */}
           <div className="grid gap-4 md:grid-cols-3">
@@ -458,6 +410,8 @@ function AdminOverview() {
               )}
             </div>
           </div>
+
+          <TrendsChart bundle={bundle} />
 
           {/* Fund Growth Projection */}
           <div className="min-w-0 rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
