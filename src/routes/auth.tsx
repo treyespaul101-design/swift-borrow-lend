@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ShieldCheck, User, Sun, Moon, KeyRound } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { lookupMemberAccess, lookupOutsiderAccess, loginAdmin, recoverAdminPassword } from "@/lib/auth.functions";
+import { lookupMemberAccess, lookupOutsiderAccess, loginAdmin } from "@/lib/auth.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -158,7 +158,6 @@ function MemberForm() {
 }
 
 function AdminForm() {
-  const [recover, setRecover] = useState(false);
   const navigate = useNavigate();
   const fn = useServerFn(loginAdmin);
   const [username, setUsername] = useState("admin");
@@ -171,7 +170,6 @@ function AdminForm() {
       await navigate({ to: "/lender", replace: true });
     },
   });
-  if (recover) return <AdminRecoveryForm onBack={() => setRecover(false)} />;
   return <form onSubmit={e => { e.preventDefault(); mut.mutate(); }} className="space-y-3">
     <Input aria-label="Admin username" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" />
     <Input aria-label="Admin password" type="password" placeholder="Admin password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" />
@@ -181,31 +179,6 @@ function AdminForm() {
     {mut.data && !mut.data.ok && <p role="alert" className="text-sm text-destructive">{mut.data.message}</p>}
     {mut.error && <p role="alert" className="text-sm text-destructive">{mut.error.message}</p>}
     <p className="text-xs text-muted-foreground">Use your existing administrator password, not the former browser passcode.</p>
-    <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => setRecover(true)}>Recover admin password</Button>
   </form>;
 }
 
-function AdminRecoveryForm({ onBack }: { onBack: () => void }) {
-  const fn = useServerFn(recoverAdminPassword);
-  const [username, setUsername] = useState("admin");
-  const [recoveryKey, setRecoveryKey] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const mut = useMutation({ mutationFn: () => fn({ data: { username, recoveryKey, newPassword: password } }),
-    onSuccess: () => { setRecoveryKey(""); setPassword(""); setConfirm(""); } });
-  return <form className="space-y-3" onSubmit={e => { e.preventDefault(); if (password === confirm) mut.mutate(); }}>
-    <h2 className="font-semibold">Recover admin password</h2>
-    <p className="text-xs text-muted-foreground">First add a private, random recovery key of at least 32 characters as ADMIN_RECOVERY_SECRET in Project Settings → Secrets. Enter it only here, never in chat. Remove that secret after recovery.</p>
-    <Input aria-label="Recovery admin username" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} />
-    <Input aria-label="Private recovery key" type="password" autoComplete="off" value={recoveryKey} onChange={e => setRecoveryKey(e.target.value)} />
-    <Input aria-label="New admin password" type="password" autoComplete="new-password" minLength={12} value={password} onChange={e => setPassword(e.target.value)} />
-    <Input aria-label="Confirm new admin password" type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} />
-    <p className="text-xs text-muted-foreground">Use at least 12 characters. Changing the password ends existing admin sessions; financial records remain untouched.</p>
-    <Button className="min-h-11 w-full" disabled={mut.isPending || !username.trim() || recoveryKey.length < 32 || password.length < 12 || password !== confirm}>
-      {mut.isPending ? "Changing password…" : "Set new admin password"}
-    </Button>
-    {mut.error && <p role="alert" className="text-sm text-destructive">{mut.error.message}</p>}
-    {mut.isSuccess && <p role="status" className="text-sm text-success">Password changed. Remove the recovery secret, then sign in with your new password.</p>}
-    <Button type="button" variant="outline" className="min-h-11 w-full" disabled={mut.isPending} onClick={onBack}>Back to admin sign-in</Button>
-  </form>;
-}

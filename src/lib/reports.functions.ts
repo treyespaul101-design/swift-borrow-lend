@@ -32,6 +32,8 @@ export const getReportsBundle = createServerFn({ method: "GET" }).handler(async 
     outsiders: ob.data ?? [],
     outsiderLoans: ol.data ?? [],
     outsiderPayments: op.data ?? [],
-    activityLog: log.data ?? [],
+    // Names and amounts typed into the log are hidden on screen; stored rows are unchanged.
+    activityLog: (log.data ?? []).map((r: any) =>
+      ["Added outsider borrower", "Added personal loan"].includes(r.action) ? { ...r, notes: null } : r),
   };
 });
