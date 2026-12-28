@@ -65,7 +65,7 @@ export function AppLayout() {
   if (!user) return null;
 
   if (user.kind === "member" || user.kind === "outsider") {
-    const who = user.kind === "member" ? `Member · ${user.memberCode}` : `Borrower · ${user.outsiderCode}`;
+    const who = user.kind === "member" ? "Member" : "Borrower";
     return (
       <div className="min-h-screen text-foreground">
         <header className="sticky top-0 z-40 border-b border-border bg-background/70 backdrop-blur-xl">

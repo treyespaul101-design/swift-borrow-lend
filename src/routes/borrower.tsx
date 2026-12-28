@@ -1,3 +1,4 @@
+import { Tile } from "@/components/KpiCards";
 import { LoanBox } from "@/components/LoanBox";
 import { PrintCard } from "@/components/PrintCard";
 import { createFileRoute } from "@tanstack/react-router";
@@ -40,6 +41,18 @@ function OutsiderDashboard({ id }: { id: string }) {
         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{data.borrower.name}</h1>
       </header>
       <PrintCard />
+      {(() => {
+        const all = data.loans.map((l: any) => computeLoanState(l, l.payments));
+        const total = (k: "remaining" | "interestPaid" | "interestDue" | "principalPaid") => all.reduce((n: number, x: any) => n + x[k], 0);
+        return (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Tile color="red" label="Loan balance" value={peso(total("remaining"))} />
+            <Tile color="violet" label="Principal paid" value={peso(total("principalPaid"))} />
+            <Tile color="blue" label="Interest paid" value={peso(total("interestPaid"))} />
+            <Tile color="purple" label="Interest due" value={peso(total("interestDue"))} />
+          </div>
+        );
+      })()}
       {data.loans.length === 0 && <p className="text-sm text-muted-foreground">No loans on record.</p>}
       {data.loans.map((l: any) => {
         const st = computeLoanState(l, l.payments);
@@ -115,19 +128,12 @@ function MyDashboard() {
       </header>
       <PrintCard />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Total Paid" value={peso(totalPaid)} icon={Wallet} tone="positive" />
-        <StatCard label="Regular Amount" value={peso(m.regular_amount)} icon={TrendingUp} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile color="violet" label="Total contributed" value={peso(totalPaid)} note={`Regular amount ${peso(m.regular_amount)}`} />
+        <Tile color="red" label="Loan balance" value={peso(loanBalance)} />
+        <Tile color="blue" label="Interest paid" value={peso(interestPaid)} />
+        <Tile color="purple" label="Interest due" value={peso(interestDue)} note={nextDue ? `Next interest date ${formatDate(nextDue)}` : undefined} />
       </div>
-
-      {loans.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-          <StatCard label="Loan Balance" value={peso(loanBalance)} icon={HandCoins} tone={loanBalance > 0 ? "negative" : undefined} />
-          <StatCard label="Interest Paid" value={peso(interestPaid)} icon={TrendingUp} tone="positive" />
-          <StatCard label="Interest Due" value={peso(interestDue)} icon={AlertCircle} />
-          <StatCard label="Next Interest Date" value={nextDue ? formatDate(nextDue) : "—"} icon={AlertCircle} />
-        </div>
-      )}
 
       <Section title={`Contribution History · ${peso(totalPaid)}`}>
         <SimpleTable
@@ -230,7 +236,7 @@ function ReferredBorrowersSection({ rows }: { rows: any[] }) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <details className="rounded-lg border border-border bg-card">
-      <summary className="min-h-11 cursor-pointer p-4 text-sm font-semibold uppercase tracking-wide">▸ {title}</summary>
+      <summary className="min-h-11 cursor-pointer p-4 text-sm font-semibold uppercase tracking-wide">{title}</summary>
       <div className="space-y-3 p-2">{children}</div>
     </details>
   );

@@ -21,12 +21,13 @@ export function monthlyTrends(b: any): Point[] {
   return [...map.values()].sort((a, z) => a.month.localeCompare(z.month)).slice(-12);
 }
 
-function Card({ label, value, gradient, data, k }: { label: string; value: number; gradient: string; data?: Point[]; k?: keyof Point }) {
+function Card({ label, value, gradient, data, k, line }: { label: string; value: number; gradient: string; data?: Point[]; k?: keyof Point; line: string }) {
   return (
     <div className="overflow-hidden rounded-2xl text-white shadow-card" style={{ background: gradient }}>
       <div className="p-4 pb-1">
         <p className="text-2xl font-bold tabular-nums">{peso(value)}</p>
         <p className="text-sm">{label}</p>
+        <p className="text-xs text-white/80">{line}</p>
       </div>
       <div className="h-14">
         {data && k && (
@@ -45,10 +46,10 @@ export function KpiCards(props: { bundle: any; collected: number; available: num
   const data = monthlyTrends(props.bundle);
   return (
     <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
-      <Card label="Total fund collected" value={props.collected} data={data} k="collected" gradient="linear-gradient(135deg,#6D28D9,#4F46E5)" />
-      <Card label="Available balance" value={props.available} gradient="linear-gradient(135deg,#0E7490,#1D4ED8)" />
-      <Card label="Outstanding loans (all unpaid principal)" value={props.outstanding} data={data} k="released" gradient="linear-gradient(135deg,#BE123C,#C2410C)" />
-      <Card label="Interest collected" value={props.interest} data={data} k="interest" gradient="linear-gradient(135deg,#7E22CE,#4338CA)" />
+      <Card label="Total fund collected" line="Line: contributions per month" value={props.collected} data={data} k="collected" gradient="linear-gradient(135deg,#6D28D9,#4F46E5)" />
+      <Card label="Available balance" line="Cash on hand, not lent out" value={props.available} gradient="linear-gradient(135deg,#0E7490,#1D4ED8)" />
+      <Card label="Outstanding loans (all unpaid principal)" line="Line: new loans released per month" value={props.outstanding} data={data} k="released" gradient="linear-gradient(135deg,#BE123C,#C2410C)" />
+      <Card label="Interest collected" line="Line: interest per month" value={props.interest} data={data} k="interest" gradient="linear-gradient(135deg,#7E22CE,#4338CA)" />
     </div>
   );
 }
@@ -70,6 +71,24 @@ export function TrendsChart({ bundle }: { bundle: any }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
+    </div>
+  );
+}
+
+const TILE = {
+  violet: "linear-gradient(135deg,#6D28D9,#4F46E5)",
+  blue: "linear-gradient(135deg,#0E7490,#1D4ED8)",
+  red: "linear-gradient(135deg,#BE123C,#C2410C)",
+  purple: "linear-gradient(135deg,#7E22CE,#4338CA)",
+};
+
+/** Colored figure card in the same style as the admin dashboard. */
+export function Tile({ label, value, color, note }: { label: string; value: string; color: keyof typeof TILE; note?: string }) {
+  return (
+    <div className="kpi-tile rounded-2xl p-4 text-white shadow-card" style={{ background: TILE[color] }}>
+      <p className="text-2xl font-bold tabular-nums">{value}</p>
+      <p className="text-sm">{label}</p>
+      {note && <p className="text-xs text-white/80">{note}</p>}
     </div>
   );
 }

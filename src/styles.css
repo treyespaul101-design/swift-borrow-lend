@@ -229,3 +229,9 @@ main thead th { position: sticky; top: 0; z-index: 1; background: var(--card); }
 
 [data-clickable] { cursor: pointer; }
 [data-clickable]:hover { border-color: var(--primary); background-color: color-mix(in srgb, var(--primary) 10%, var(--card)); }
+
+/* Printers often skip backgrounds, so colored cards print as plain boxes. */
+@media print {
+  .kpi-tile { background: none !important; box-shadow: none !important; border: 1px solid #999; }
+  .kpi-tile, .kpi-tile * { color: #111 !important; }
+}
