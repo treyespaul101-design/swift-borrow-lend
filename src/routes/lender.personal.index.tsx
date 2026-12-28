@@ -1,3 +1,4 @@
+import { useOpenCard } from "@/lib/use-open-card";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/lender/personal/")({
 });
 
 function PersonalLoansPage() {
+  const openCard = useOpenCard();
   const fn = useServerFn(listPersonalLoans);
   const addFn = useServerFn(addPersonalLoan);
   const qc = useQueryClient();
@@ -87,7 +89,7 @@ function PersonalLoansPage() {
             </thead>
             <tbody>
               {loans.map((l) => (
-                <tr key={l.id} className="border-b border-border last:border-0">
+                <tr key={l.id} {...openCard("/lender/personal/$id", l.id)} className="border-b border-border last:border-0">
                   <td className="px-3 py-2 font-medium">{l.borrower_name}</td>
                   <td className="px-3 py-2 text-muted-foreground">{l.relationship ?? "—"}</td>
                   <td className="px-3 py-2">{formatDate(l.loan_date)}</td>

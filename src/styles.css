@@ -226,3 +226,6 @@ main thead th { position: sticky; top: 0; z-index: 1; background: var(--card); }
   .exploded-pie .slice { animation: slice-in 0.5s ease-out backwards; }
   @keyframes slice-in { from { opacity: 0; scale: 0.6; } }
 }
+
+[data-clickable] { cursor: pointer; }
+[data-clickable]:hover { border-color: var(--primary); background-color: color-mix(in srgb, var(--primary) 10%, var(--card)); }

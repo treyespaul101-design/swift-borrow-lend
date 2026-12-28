@@ -383,9 +383,9 @@ function GlobalSearch() {
     if (!term) return [] as { type: string; label: string; hint?: string; to: string; icon: any }[];
     const out: { type: string; label: string; hint?: string; to: string; icon: any }[] = [];
     for (const m of members as any[]) {
-      const hay = `${m.name ?? ""} ${m.member_code ?? m.memberCode ?? ""}`.toLowerCase();
+      const hay = `${m.name ?? ""}`.toLowerCase();
       if (hay.includes(term)) {
-        out.push({ type: "Member", label: m.name, hint: m.member_code ?? m.memberCode, to: `/lender/members/${m.id}`, icon: Users });
+        out.push({ type: "Member", label: m.name, hint: "Member", to: `/lender/members/${m.id}`, icon: Users });
       }
     }
     for (const o of outsiders as any[]) {
@@ -405,7 +405,7 @@ function GlobalSearch() {
         onChange={(e) => setQ(e.target.value)}
         onFocus={() => setFocused(true)}
         onBlur={() => setTimeout(() => setFocused(false), 150)}
-        placeholder="Search members, borrowers, codes…"
+        placeholder="Search members and borrowers…"
         className="h-10 w-full rounded-xl border border-border bg-muted/40 pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/50"
       />
       {focused && q && (

@@ -114,7 +114,6 @@ function MyDashboard() {
         <button type="button" onClick={() => window.print()} className="no-print mt-3 h-11 rounded-md border border-border px-4 text-sm font-medium">Print statement</button>
         <p className="hidden text-xs print:block">Statement printed {formatDate(new Date().toISOString())}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-foreground">{m.member_code}</span>
           <StatusBadge status={m.status} />
           {m.contact && <span>· {m.contact}</span>}
         </div>

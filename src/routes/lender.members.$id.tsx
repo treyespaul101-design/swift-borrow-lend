@@ -1,3 +1,4 @@
+import { useOpenCard } from "@/lib/use-open-card";
 import { LoanBox, sortLoans } from "@/components/LoanBox";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -107,6 +108,7 @@ function MemberProfile() {
 }
 
 function ReferredOutsidersSection({ rows }: { rows: any[] }) {
+  const openCard = useOpenCard();
   if (!rows || rows.length === 0) return null;
   const today = new Date();
   return (
@@ -132,7 +134,7 @@ function ReferredOutsidersSection({ rows }: { rows: any[] }) {
             }
           }
           return (
-            <div key={o.id} className="rounded-lg border border-border bg-background p-3">
+            <div key={o.id} {...openCard("/lender/outsiders/$id", o.id)} className="rounded-lg border border-border bg-background p-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="truncate font-medium">{o.name}</div>
@@ -220,14 +222,6 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
     },
   });
 
-  async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(member.member_code);
-      toast.success("Member code copied");
-    } catch {
-      toast.error("Copy failed");
-    }
-  }
 
   return (
     <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
@@ -235,10 +229,6 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
         <div>
           <h1 className="text-xl font-semibold">{member.name}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span className="rounded bg-secondary px-2 py-0.5 font-mono text-foreground">{member.member_code}</span>
-            <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={copyCode}>
-              <Copy className="mr-1 h-3 w-3" /> Copy Code
-            </Button>
             <span className="capitalize">· {member.status}</span>
             <span>· Last login {member.last_login ? formatDate(member.last_login) : "—"}</span>
             <span>· Private access-code sign-in</span>
@@ -248,7 +238,6 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Field label="Name"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-        <Field label="Member code"><Input value={form.member_code} onChange={(e) => setForm({ ...form, member_code: e.target.value.toUpperCase() })} /></Field>
         <Field label="Contact"><Input value={form.contact} onChange={(e) => setForm({ ...form, contact: e.target.value })} /></Field>
         <Field label="Regular contribution"><Input type="number" step="0.01" value={form.regular_amount} onChange={(e) => setForm({ ...form, regular_amount: Number(e.target.value) })} /></Field>
         <Field label="Starting balance"><Input disabled type="number" step="0.01" value={form.starting_balance} onChange={(e) => setForm({ ...form, starting_balance: Number(e.target.value) })} /></Field>

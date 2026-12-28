@@ -1,3 +1,4 @@
+import { useOpenCard } from "@/lib/use-open-card";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -7,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { Plus, Search, ChevronRight, Copy } from "lucide-react";
+import { Plus, Search, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { peso } from "@/lib/format";
 
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/lender/members/")({
 });
 
 function MembersPage() {
+  const openCard = useOpenCard();
   const fn = useServerFn(listMembers);
   const { data, isLoading } = useQuery({ queryKey: ["members"], queryFn: () => fn() });
   const [q, setQ] = useState("");
@@ -28,14 +30,10 @@ function MembersPage() {
     if (!q.trim()) return list;
     const t = q.toLowerCase();
     return list.filter(
-      (m) => m.name.toLowerCase().includes(t) || m.member_code.toLowerCase().includes(t),
+      (m) => m.name.toLowerCase().includes(t),
     );
   }, [data, q]);
 
-  async function copyCode(code: string) {
-    try { await navigator.clipboard.writeText(code); toast.success("Member code copied"); }
-    catch { toast.error("Copy failed"); }
-  }
 
   return (
     <div className="space-y-5">
@@ -49,7 +47,7 @@ function MembersPage() {
 
       <div className="relative max-w-sm">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input placeholder="Search by name or code…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
+        <Input placeholder="Search by name…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
       </div>
 
       {/* Mobile: card list */}
@@ -57,20 +55,12 @@ function MembersPage() {
         {isLoading && <p className="text-center text-sm text-muted-foreground">Loading…</p>}
         {!isLoading && rows.length === 0 && <p className="text-center text-sm text-muted-foreground">No members found.</p>}
         {rows.map((m) => (
-          <div key={m.id} className="rounded-lg border border-border bg-card p-3 shadow-sm">
+          <div key={m.id} {...openCard("/lender/members/$id", m.id)} className="rounded-lg border border-border bg-card p-3 shadow-sm">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="truncate font-medium">{m.name}</div>
-                <div className="mt-0.5 flex items-center gap-1">
-                  <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs">{m.member_code}</span>
-                  <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => copyCode(m.member_code)} aria-label="Copy code">
-                    <Copy className="h-3 w-3" />
-                  </Button>
-                </div>
+                <Link to="/lender/members/$id" params={{ id: m.id }} className="block truncate py-1 font-medium">{m.name}</Link>
               </div>
-              <Button asChild size="sm">
-                <Link to="/lender/members/$id" params={{ id: m.id }}>Open <ChevronRight className="ml-0.5 h-4 w-4" /></Link>
-              </Button>
+              <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
             </div>
             <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
               <div><dt className="text-muted-foreground">Regular</dt><dd className="tabular-nums">{peso(Number(m.regular_amount))}</dd></div>
@@ -86,34 +76,24 @@ function MembersPage() {
         <table className="w-full text-sm">
           <thead className="bg-secondary/50">
             <tr>
-              {["Name", "Code", "Regular", "Total Paid", "Loan Balance", ""].map((h) => (
+              {["Name", "Regular", "Total Paid", "Loan Balance", ""].map((h) => (
                 <th key={h} className="border-b border-border px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td colSpan={6} className="px-3 py-8 text-center text-sm text-muted-foreground">Loading…</td></tr>}
+            {isLoading && <tr><td colSpan={5} className="px-3 py-8 text-center text-sm text-muted-foreground">Loading…</td></tr>}
             {!isLoading && rows.length === 0 && (
-              <tr><td colSpan={6} className="px-3 py-8 text-center text-sm text-muted-foreground">No members found.</td></tr>
+              <tr><td colSpan={5} className="px-3 py-8 text-center text-sm text-muted-foreground">No members found.</td></tr>
             )}
             {rows.map((m, i) => (
-              <tr key={m.id} className={cn("border-b border-border last:border-0 hover:bg-muted/40", i % 2 && "bg-muted/20")}>
-                <td className="px-3 py-2 font-medium">{m.name}</td>
-                <td className="px-3 py-2">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-xs">{m.member_code}</span>
-                    <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => copyCode(m.member_code)} aria-label="Copy code">
-                      <Copy className="h-3 w-3" />
-                    </Button>
-                  </div>
-                </td>
+              <tr key={m.id} {...openCard("/lender/members/$id", m.id)} className={cn("border-b border-border last:border-0 hover:bg-muted/40", i % 2 && "bg-muted/20")}>
+                <td className="px-3 py-2 font-medium"><Link to="/lender/members/$id" params={{ id: m.id }}>{m.name}</Link></td>
                 <td className="px-3 py-2 tabular-nums">{peso(Number(m.regular_amount))}</td>
                 <td className="px-3 py-2 tabular-nums">{peso(Number(m._totalPaid ?? 0))}</td>
                 <td className={cn("px-3 py-2 tabular-nums", Number(m._loanBalance) > 0 && "text-destructive font-medium")}>{peso(Number(m._loanBalance ?? 0))}</td>
                 <td className="px-3 py-2 text-right">
-                  <Link to="/lender/members/$id" params={{ id: m.id }} className="inline-flex items-center text-sm text-accent hover:underline">
-                    Open <ChevronRight className="h-4 w-4" />
-                  </Link>
+                  <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
                 </td>
               </tr>
             ))}
@@ -171,9 +151,6 @@ function AddMemberDialog() {
         >
           <Field label="Member Name *">
             <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          </Field>
-          <Field label="Member Code (leave blank to auto-generate)">
-            <Input value={form.member_code} onChange={(e) => setForm({ ...form, member_code: e.target.value.toUpperCase() })} placeholder="ELM4821" />
           </Field>
           <Field label="Contact info">
             <Input value={form.contact} onChange={(e) => setForm({ ...form, contact: e.target.value })} />

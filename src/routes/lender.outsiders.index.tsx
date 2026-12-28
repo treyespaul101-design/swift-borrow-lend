@@ -1,3 +1,5 @@
+import { ChevronRight } from "lucide-react";
+import { useOpenCard } from "@/lib/use-open-card";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,6 +21,7 @@ export const Route = createFileRoute("/lender/outsiders/")({
 });
 
 function OutsidersList() {
+  const openCard = useOpenCard();
   const fn = useServerFn(listOutsiders);
   const memFn = useServerFn(listMembers);
   const addFn = useServerFn(addOutsider);
@@ -84,7 +87,7 @@ function OutsidersList() {
                 setForm({ ...form, referred_by_member_id: id, referred_by_name: m ? m.name : form.referred_by_name });
               }}>
               <option value="">— None / custom —</option>
-              {(members ?? []).map((m: any) => <option key={m.id} value={m.id}>{m.name} ({m.member_code})</option>)}
+              {(members ?? []).map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </Field>
           <Field label="Or custom name"><Input value={form.referred_by_name} onChange={(e) => setForm({ ...form, referred_by_name: e.target.value, referred_by_member_id: "" })} /></Field>
@@ -99,13 +102,13 @@ function OutsidersList() {
         {isLoading && <p className="text-center text-sm text-muted-foreground">Loading…</p>}
         {!isLoading && (data ?? []).length === 0 && <p className="text-center text-sm text-muted-foreground">No outsider borrowers yet.</p>}
         {(data ?? []).map((b: any) => (
-          <div key={b.id} className="rounded-lg border border-border bg-card p-3 shadow-sm">
+          <div key={b.id} {...openCard("/lender/outsiders/$id", b.id)} className="rounded-lg border border-border bg-card p-3 shadow-sm">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <Link to="/lender/outsiders/$id" params={{ id: b.id }} className="block truncate font-medium hover:underline">{b.name}</Link>
                 <div className="mt-0.5 text-xs capitalize text-muted-foreground">{b.status}</div>
               </div>
-              <Button asChild size="sm"><Link to="/lender/outsiders/$id" params={{ id: b.id }}>View</Link></Button>
+              <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
             </div>
             <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
               <div><dt className="text-muted-foreground">Balance</dt><dd className={cn("tabular-nums", b._balance > 0 && "text-destructive font-medium")}>{peso(b._balance)}</dd></div>
@@ -131,7 +134,7 @@ function OutsidersList() {
             {isLoading && <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">Loading…</td></tr>}
             {!isLoading && (data ?? []).length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">No outsider borrowers yet.</td></tr>}
             {(data ?? []).map((b: any) => (
-              <tr key={b.id} className="border-b border-border last:border-0 hover:bg-secondary/30">
+              <tr key={b.id} {...openCard("/lender/outsiders/$id", b.id)} className="border-b border-border last:border-0 hover:bg-secondary/30">
                 <td className="px-3 py-2 font-medium">
                   <Link to="/lender/outsiders/$id" params={{ id: b.id }} className="hover:underline">{b.name}</Link>
                 </td>
@@ -141,7 +144,7 @@ function OutsidersList() {
                 <td className={cn("px-3 py-2 tabular-nums", b._creditBalance > 0 && "text-success font-medium")}>{peso(b._creditBalance ?? 0)}</td>
                 <td className="px-3 py-2 capitalize">{b.status}</td>
                 <td className="px-3 py-2 text-right">
-                  <Button asChild size="sm" variant="ghost"><Link to="/lender/outsiders/$id" params={{ id: b.id }}>View</Link></Button>
+                  <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
                 </td>
               </tr>
             ))}
