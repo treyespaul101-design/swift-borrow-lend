@@ -217,3 +217,12 @@ main thead th { position: sticky; top: 0; z-index: 1; background: var(--card); }
     main section:hover, main aside:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgb(0 0 0 / 0.28); }
   }
 }
+
+/* Exploded pie: bouncy pop-out, and a short entrance. */
+.exploded-pie { filter: drop-shadow(0 10px 8px rgb(0 0 0 / 0.35)); }
+.exploded-pie .slice { cursor: pointer; transform-origin: 0 0; outline: none; transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.exploded-pie .slice:focus-visible > path:last-of-type { stroke: var(--foreground); stroke-width: 2; }
+@media (prefers-reduced-motion: no-preference) {
+  .exploded-pie .slice { animation: slice-in 0.5s ease-out backwards; }
+  @keyframes slice-in { from { opacity: 0; scale: 0.6; } }
+}

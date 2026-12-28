@@ -1,3 +1,4 @@
+import { ExplodedPie, SLICE_COLORS } from "@/components/ExplodedPie";
 import { KpiCards, TrendsChart } from "@/components/KpiCards";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -228,114 +229,7 @@ function AdminOverview() {
               ) : (
               <div className="mt-3 grid items-center gap-4 sm:grid-cols-[minmax(0,180px)_1fr]">
                 <div className="relative mx-auto aspect-square w-full max-w-48 sm:max-w-none">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <defs>
-                        {PIE_COLORS.map((c, i) => (
-                          <g key={i}>
-                            <radialGradient id={`pieGlow-${i}`} cx="42%" cy="32%" r="72%">
-                              <stop offset="0%" stopColor={c} stopOpacity={1} />
-                              <stop offset="100%" stopColor={c} stopOpacity={0.5} />
-                            </radialGradient>
-                            <radialGradient id={`pieBase-${i}`} cx="50%" cy="30%" r="78%">
-                              <stop offset="0%" stopColor={c} stopOpacity={0.42} />
-                              <stop offset="100%" stopColor={c} stopOpacity={0.16} />
-                            </radialGradient>
-                          </g>
-                        ))}
-                        <filter id="pieGlowFilter" x="-30%" y="-30%" width="160%" height="160%">
-                          <feGaussianBlur stdDeviation="3" result="blur" />
-                          <feMerge>
-                            <feMergeNode in="blur" />
-                            <feMergeNode in="SourceGraphic" />
-                          </feMerge>
-                        </filter>
-                        <filter id="pieActiveFilter" x="-40%" y="-40%" width="180%" height="180%">
-                          <feGaussianBlur stdDeviation="5" result="activeBlur" />
-                          <feMerge>
-                            <feMergeNode in="activeBlur" />
-                            <feMergeNode in="SourceGraphic" />
-                          </feMerge>
-                        </filter>
-                      </defs>
-                      <Pie
-                        data={pieData}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius="67%"
-                        outerRadius="98%"
-                        paddingAngle={3}
-                        cy="53%"
-                        stroke="none"
-                        fill="var(--muted)"
-                        isAnimationActive={false}
-                        legendType="none"
-                        tooltipType="none"
-                        pointerEvents="none"
-                      >
-                        {pieData.map((_, i) => (
-                          <Cell key={`base-${i}`} fill={`url(#pieBase-${i})`} />
-                        ))}
-                      </Pie>
-                      <Pie
-                        data={pieData}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius="68%"
-                        outerRadius="95%"
-                        paddingAngle={3}
-                        stroke="var(--card)"
-                        strokeWidth={2}
-                        filter="url(#pieGlowFilter)"
-                        activeIndex={activeSlice}
-                        activeShape={(props: any) => (
-                          <Sector
-                            {...props}
-                            outerRadius={Number(props.outerRadius) + 6}
-                            fill={props.fill}
-                            stroke="var(--card)"
-                            strokeWidth={2}
-                            filter="url(#pieActiveFilter)"
-                          />
-                        )}
-                        onMouseEnter={(_, index) => setActiveSlice(index)}
-                        onMouseLeave={() => setActiveSlice(undefined)}
-                        onClick={(_, index) => setActiveSlice((current) => current === index ? undefined : index)}
-                        isAnimationActive
-                        animationBegin={80}
-                        animationDuration={900}
-                        animationEasing="ease-out"
-                      >
-                        {pieData.map((_, i) => (
-                          <Cell
-                            key={i}
-                            fill={`url(#pieGlow-${i})`}
-                            tabIndex={0}
-                            aria-label={`${pieData[i].name}: ${peso(pieData[i].value)}`}
-                            onFocus={() => setActiveSlice(i)}
-                            onBlur={() => setActiveSlice(undefined)}
-                          />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        formatter={(v: any) => peso(Number(v))}
-                        contentStyle={{
-                          background: "var(--popover)",
-                          border: "1px solid var(--border)",
-                          color: "var(--popover-foreground)",
-                          borderRadius: 12,
-                          fontSize: 12,
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="pointer-events-none absolute inset-0 grid place-items-center">
-                    <div className="text-center">
-                      <div className="text-lg font-bold tabular-nums">
-                        {compact(t.totalCollected)}
-                      </div>
-                    </div>
-                  </div>
+                  <ExplodedPie data={pieData} />
                 </div>
                 <ul className="space-y-2 text-sm">
                   {pieData.map((d, i) => {
@@ -345,7 +239,7 @@ function AdminOverview() {
                         <span className="flex items-center gap-2 truncate">
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ background: PIE_COLORS[i] }}
+                            style={{ background: SLICE_COLORS[i] }}
                           />
                           <span className="truncate text-muted-foreground">{d.name}</span>
                         </span>
