@@ -298,15 +298,20 @@ function ContributionsSection({ memberId, rows, onChange }: { memberId: string; 
     onError: (e: any) => toast.error(e?.message ?? "Add failed"),
   });
 
+  const [shown, setShown] = useState(false);
   const total = rows.reduce((s, r) => s + Number(r.amount), 0);
 
   return (
     <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Contributions</h2>
-        <div className="text-sm text-muted-foreground">Total paid: <span className="font-semibold text-foreground">{peso(total)}</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" aria-expanded={shown} onClick={() => setShown((v) => !v)} className="min-h-11 flex-1 text-left">
+          <span className="block text-lg font-semibold">{shown ? "▾" : "▸"} Contributions</span>
+          <span className="text-sm text-muted-foreground">Total contributed: <span className="font-semibold text-foreground">{peso(total)}</span></span>
+        </button>
+        <Button size="sm" onClick={() => setShown(true)}><Plus className="mr-1 h-4 w-4" /> Add contribution</Button>
       </div>
 
+      {shown && (<>
       <form
         onSubmit={(e) => { e.preventDefault(); add.mutate(); }}
         className="mt-4 grid gap-2 sm:grid-cols-[180px_140px_1fr_auto]"
@@ -337,6 +342,7 @@ function ContributionsSection({ memberId, rows, onChange }: { memberId: string; 
           </tbody>
         </table>
       </div>
+      </>)}
     </section>
   );
 }
@@ -391,6 +397,9 @@ function defaultFundCycleEnd(loanDate: string) {
 function LoansSection({ memberId, loans, onChange }: { memberId: string; loans: any[]; onChange: () => void }) {
   const addFn = useServerFn(addLoan);
   const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState(false);
+  const lent = loans.reduce((sum, l) => sum + Number(l.principal || 0), 0);
+  const balance = loans.reduce((sum, l) => sum + computeLoanState(l, l.loan_payments ?? l.payments ?? []).remaining, 0);
   const today = todayPH();
   const [form, setForm] = useState({
     principal: 0,
@@ -424,13 +433,17 @@ function LoansSection({ memberId, loans, onChange }: { memberId: string; loans: 
 
   return (
     <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Loans</h2>
-        <Button size="sm" onClick={() => setOpen((v) => !v)}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" aria-expanded={shown} onClick={() => setShown((v) => !v)} className="min-h-11 flex-1 text-left">
+          <span className="block text-lg font-semibold">{shown ? "▾" : "▸"} Loans</span>
+          <span className="text-sm text-muted-foreground">Total loaned: <span className="font-semibold text-foreground">{peso(lent)}</span> · Balance: <span className="font-semibold text-foreground">{peso(balance)}</span></span>
+        </button>
+        <Button size="sm" onClick={() => { setOpen((v) => !v); setShown(true); }}>
           <Plus className="mr-1 h-4 w-4" /> {open ? "Close" : "Add loan"}
         </Button>
       </div>
 
+      {shown && (<>
       {open && (
         <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-3">
           <Field label="Loan amount">
@@ -470,6 +483,7 @@ function LoansSection({ memberId, loans, onChange }: { memberId: string; loans: 
           {sortLoans<any>(loans).map((l) => <LoanBox key={l.id} loan={l} payments={l.loan_payments ?? l.payments}><LoanCard loan={l} onChange={onChange} /></LoanBox>)}
         </div>
       </div>
+      </>)}
     </section>
   );
 }
