@@ -52,10 +52,6 @@ function MemberProfile() {
   const loans = data.loans as any[];
   const referredOutsiders = ((data as any).referredOutsiders ?? []) as any[];
   const totalPaid = contribs.reduce((s, c) => s + Number(c.amount), 0);
-  const expected = Number(m.starting_balance || 0);
-  const balance = totalPaid - expected;
-  const advance = balance > 0 ? balance : 0;
-  const pending = balance < 0 ? -balance : 0;
   const principal = loans.reduce((s, l) => s + Number(l.principal), 0);
   const principalPaid = loans.reduce((s, l) => s + (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.principal_paid || 0), 0), 0);
   const loanBalance = Math.max(0, principal - principalPaid);
@@ -77,27 +73,33 @@ function MemberProfile() {
         </Link>
       </div>
 
+      <details className="rounded-lg border border-border bg-card">
+        <summary className="min-h-11 cursor-pointer p-4">
+          <h1 className="inline text-xl font-semibold">{m.name}</h1>
+          <span className="ml-2 text-sm capitalize text-muted-foreground">{m.status}</span>
+          <span className="block text-sm text-muted-foreground">Personal information and private access code</span>
+        </summary>
+        <div className="space-y-3 p-2">
       <MemberInfoSection member={m} onChange={refresh} />
       <section className="rounded-lg border border-border bg-card p-5">
         <h2 className="font-semibold">Private Member Access Code</h2>
         <p className="mt-2 break-all font-mono text-sm">{m.access_code}</p>
-        <p className="mt-2 text-xs text-muted-foreground">Share only with this member. The visible member code is not a sign-in credential.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Share only with this member.</p>
         <Button className="mt-3" onClick={async () => {
           try { await navigator.clipboard.writeText(m.access_code); toast.success("Private access code copied"); }
           catch { toast.error("Could not copy the access code"); }
         }}><Copy className="mr-2 h-4 w-4" />Copy Private Code</Button>
       </section>
+        </div>
+      </details>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <SummaryCard label="Total Paid" value={peso(totalPaid)} tone="positive" />
-        <SummaryCard label="Advance Balance" value={peso(advance)} tone="positive" />
-        <SummaryCard label="Pending Balance" value={peso(pending)} tone={pending > 0 ? "negative" : undefined} />
+        <SummaryCard label="Total Contributed" value={peso(totalPaid)} tone="positive" />
         <SummaryCard label="Loan Balance" value={peso(loanBalance)} tone={loanBalance > 0 ? "negative" : undefined} />
         <SummaryCard label="Interest Paid" value={peso(interestPaid)} tone="positive" />
         <SummaryCard label="Interest Due" value={peso(interestDue)} tone={interestDue > 0 ? "negative" : undefined} />
-        <SummaryCard label="Advance Interest" value={peso(advanceInterest)} tone={advanceInterest > 0 ? "positive" : undefined} />
-        <SummaryCard label="Principal Overpayment Credit" value={peso(creditBalance)} tone={creditBalance > 0 ? "positive" : undefined} />
-        <SummaryCard label="Active Loans" value={String(loans.filter((l) => l.status === "active").length)} />
+        {advanceInterest > 0 && <SummaryCard label="Advance Interest" value={peso(advanceInterest)} tone={advanceInterest > 0 ? "positive" : undefined} />}
+        {creditBalance > 0 && <SummaryCard label="Principal Overpayment Credit" value={peso(creditBalance)} tone={creditBalance > 0 ? "positive" : undefined} />}
       </section>
 
       <ContributionsSection memberId={id} rows={data.contributions} onChange={refresh} />
@@ -211,7 +213,7 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
 
   const reset = useMutation({
     mutationFn: () => resetFn({ data: { id: member.id } }),
-    onSuccess: () => { toast.success("Private code regenerated to 0000"); onChange(); },
+    onSuccess: () => { toast.success("Private code regenerated"); onChange(); },
   });
   const del = useMutation({
     mutationFn: () => delFn({ data: { id: member.id } }),
@@ -225,16 +227,7 @@ function MemberInfoSection({ member, onChange }: { member: any; onChange: () => 
 
   return (
     <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">{member.name}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span className="capitalize">· {member.status}</span>
-            <span>· Last login {member.last_login ? formatDate(member.last_login) : "—"}</span>
-            <span>· Private access-code sign-in</span>
-          </div>
-        </div>
-      </div>
+      
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Field label="Name"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
@@ -425,7 +418,7 @@ function LoansSection({ memberId, loans, onChange }: { memberId: string; loans: 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button type="button" aria-expanded={shown} onClick={() => setShown((v) => !v)} className="min-h-11 flex-1 text-left">
           <span className="block text-lg font-semibold">{shown ? "▾" : "▸"} Loans</span>
-          <span className="text-sm text-muted-foreground">Total loaned: <span className="font-semibold text-foreground">{peso(lent)}</span> · Balance: <span className="font-semibold text-foreground">{peso(balance)}</span></span>
+          <span className="text-sm text-muted-foreground">{loans.filter((l) => l.status !== "paid").length} unpaid · Total loaned: <span className="font-semibold text-foreground">{peso(lent)}</span> · Balance: <span className="font-semibold text-foreground">{peso(balance)}</span></span>
         </button>
         <Button size="sm" onClick={() => { setOpen((v) => !v); setShown(true); }}>
           <Plus className="mr-1 h-4 w-4" /> {open ? "Close" : "Add loan"}
