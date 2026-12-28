@@ -2,8 +2,7 @@ import { Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-route
 import {
   Users, LogOut, Menu, X, LayoutDashboard, UserPlus2, Heart,
   Receipt, BellRing, AlertTriangle, BarChart3,
-  FileSpreadsheet, History, Search, Bell,
-  PanelLeftClose, PanelLeftOpen, Sun, Moon, MoreVertical, Sparkles,
+  FileSpreadsheet, History, Search, Bell, Sun, Moon, MoreVertical, Sparkles,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -22,7 +21,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 type NavItem = { to: string; label: string; icon: any };
-const COLLAPSE_KEY = "sidebar-collapsed";
 
 export function AppLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -30,20 +28,10 @@ export function AppLayout() {
   const signOut = useSignOut();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  // The desktop sidebar shows icons only until the pointer or keyboard focus is on it.
+  const [hovered, setHovered] = useState(false);
+  const collapsed = !hovered;
   const { mode, toggle } = useTheme();
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1");
-  }, []);
-  const toggleCollapsed = () => {
-    setCollapsed((v) => {
-      const next = !v;
-      window.localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
-      return next;
-    });
-  };
 
   const isAdmin = user?.kind === "admin";
   const isMember = user?.kind === "member" || user?.kind === "outsider";
@@ -145,13 +133,18 @@ export function AppLayout() {
     pageTitle === "Dashboard" ? "Best Duo Sinking Fund overview" : `${pageTitle} management`;
 
   const sidebarWidth = collapsed ? "w-72 max-w-[85vw] lg:w-20" : "w-72 max-w-[85vw] lg:w-64";
-  const contentPad = collapsed ? "lg:pl-20" : "lg:pl-64";
+  const contentPad = "lg:pl-20"; // the open sidebar overlays the page, so nothing jumps
 
   return (
     <div className="min-h-screen text-foreground">
       {open && <div onClick={() => setOpen(false)} className="fixed inset-0 z-30 bg-background/80 backdrop-blur-sm lg:hidden" />}
 
-      <aside className={cn(
+      <aside
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={() => setHovered(true)}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHovered(false); }}
+        className={cn(
         "fixed inset-y-0 left-0 z-40 border-r border-border bg-card/95 backdrop-blur-2xl transition-all duration-300 lg:translate-x-0",
         sidebarWidth,
         open ? "translate-x-0" : "-translate-x-full",
@@ -201,12 +194,6 @@ export function AppLayout() {
           </nav>
 
           <div className="border-t border-border p-3">
-            <button
-              onClick={toggleCollapsed}
-              className="mb-2 hidden w-full items-center justify-center gap-2 rounded-lg border border-border bg-muted/40 p-2 text-xs text-muted-foreground hover:text-foreground lg:flex"
-            >
-              {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <><PanelLeftClose className="h-4 w-4" /> Collapse</>}
-            </button>
             <button
               onClick={signOut}
               className={cn(
