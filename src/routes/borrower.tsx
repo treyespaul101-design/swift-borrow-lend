@@ -1,3 +1,5 @@
+import { LoanBox } from "@/components/LoanBox";
+import { PrintCard } from "@/components/PrintCard";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -36,14 +38,13 @@ function OutsiderDashboard({ id }: { id: string }) {
       <header className="rounded-lg border border-border bg-card p-5 shadow-sm">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Borrower</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{data.borrower.name}</h1>
-        <button type="button" onClick={() => window.print()} className="no-print mt-3 h-11 rounded-md border border-border px-4 text-sm font-medium">Print statement</button>
-        <p className="hidden text-xs print:block">Statement printed {formatDate(new Date().toISOString())}</p>
       </header>
+      <PrintCard />
       {data.loans.length === 0 && <p className="text-sm text-muted-foreground">No loans on record.</p>}
       {data.loans.map((l: any) => {
         const st = computeLoanState(l, l.payments);
         return (
-          <Section key={l.id} title={`Loan · ${peso(Number(l.principal))} · released ${formatDate(l.loan_date)}`}>
+          <LoanBox key={l.id} loan={l} payments={l.payments}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard label="Remaining" value={peso(st.remaining)} icon={HandCoins} />
               <StatCard label="Interest Due" value={peso(st.interestDue)} icon={AlertCircle} />
@@ -59,7 +60,7 @@ function OutsiderDashboard({ id }: { id: string }) {
                 alignRight={[1, 2]}
               />
             )}
-          </Section>
+          </LoanBox>
         );
       })}
     </div>
@@ -89,10 +90,6 @@ function MyDashboard() {
   const referredOutsiders = ((data as any).referredOutsiders ?? []) as any[];
 
   const totalPaid = contribs.reduce((s, c) => s + Number(c.amount), 0);
-  const expected = Number(m.starting_balance || 0); // simple expected
-  const balance = totalPaid - expected;
-  const advance = balance > 0 ? balance : 0;
-  const pending = balance < 0 ? -balance : 0;
 
   const states = loans.map((l) => computeLoanState(l, l.loan_payments ?? []));
   const loanBalance = states.reduce((s, st) => s + st.remaining, 0);
@@ -111,19 +108,16 @@ function MyDashboard() {
       <header className="rounded-lg border border-border bg-card p-5 shadow-sm">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Member</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{m.name}</h1>
-        <button type="button" onClick={() => window.print()} className="no-print mt-3 h-11 rounded-md border border-border px-4 text-sm font-medium">Print statement</button>
-        <p className="hidden text-xs print:block">Statement printed {formatDate(new Date().toISOString())}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <StatusBadge status={m.status} />
           {m.contact && <span>· {m.contact}</span>}
         </div>
       </header>
+      <PrintCard />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Total Paid" value={peso(totalPaid)} icon={Wallet} tone="positive" />
         <StatCard label="Regular Amount" value={peso(m.regular_amount)} icon={TrendingUp} />
-        <StatCard label="Advance Balance" value={peso(advance)} icon={HandCoins} tone="positive" />
-        <StatCard label="Pending Balance" value={peso(pending)} icon={AlertCircle} tone={pending > 0 ? "negative" : undefined} />
       </div>
 
       {loans.length > 0 && (
@@ -135,7 +129,7 @@ function MyDashboard() {
         </div>
       )}
 
-      <Section title="Contribution History">
+      <Section title={`Contribution History · ${peso(totalPaid)}`}>
         <SimpleTable
           empty="No contributions yet."
           head={["Date", "Amount", "Notes"]}
@@ -144,7 +138,7 @@ function MyDashboard() {
         />
       </Section>
 
-      <Section title="Loans">
+      <Section title={`Loans · balance ${peso(loanBalance)}`}>
         {loans.length === 0 ? (
           <p className="text-sm text-muted-foreground">No loans on record.</p>
         ) : (
@@ -153,7 +147,8 @@ function MyDashboard() {
             const intPaid = (l.loan_payments ?? []).reduce((a: number, p: any) => a + Number(p.interest_paid || 0), 0);
             const remaining = Math.max(0, Number(l.principal) - principalPaid);
             return (
-              <div key={l.id} className="space-y-3 rounded-lg border border-border bg-card p-4 shadow-sm">
+              <LoanBox key={l.id} loan={l} payments={l.loan_payments ?? []}>
+              <div className="space-y-3 p-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-sm font-semibold">Loan · {peso(Number(l.principal))}</div>
@@ -167,7 +162,7 @@ function MyDashboard() {
                   <div><div className="text-xs text-muted-foreground">Remaining</div><div className="font-semibold tabular-nums">{peso(remaining)}</div></div>
                   <div><div className="text-xs text-muted-foreground">Principal Paid</div><div className="tabular-nums">{peso(principalPaid)}</div></div>
                   <div><div className="text-xs text-muted-foreground">Interest Paid</div><div className="tabular-nums">{peso(intPaid)}</div></div>
-                  <div><div className="text-xs text-muted-foreground">Due</div><div>{l.due_date ? formatDate(l.due_date) : "—"}</div></div>
+                  <div><div className="text-xs text-muted-foreground">Next Interest Date</div><div>{remaining > 0 ? formatDate(nextInterestDate(l.loan_date)) : "—"}</div></div>
                 </div>
                 {(l.loan_payments ?? []).length > 0 && (
                   <SimpleTable
@@ -179,6 +174,7 @@ function MyDashboard() {
                   />
                 )}
               </div>
+              </LoanBox>
             );
           })
         )}
@@ -233,10 +229,10 @@ function ReferredBorrowersSection({ rows }: { rows: any[] }) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-3">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2>
-      <div className="space-y-3">{children}</div>
-    </section>
+    <details className="rounded-lg border border-border bg-card">
+      <summary className="min-h-11 cursor-pointer p-4 text-sm font-semibold uppercase tracking-wide">▸ {title}</summary>
+      <div className="space-y-3 p-2">{children}</div>
+    </details>
   );
 }
 

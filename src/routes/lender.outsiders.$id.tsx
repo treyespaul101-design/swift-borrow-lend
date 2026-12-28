@@ -69,14 +69,19 @@ function OutsiderProfile() {
         </Link>
       </div>
 
-      <OutsiderInfo borrower={b} onChange={refresh} />
+      <details className="rounded-lg border border-border bg-card">
+        <summary className="min-h-11 cursor-pointer p-4">
+          <h1 className="inline text-xl font-semibold">{b.name}</h1>
+          <span className="block text-sm text-muted-foreground">Personal information and access code</span>
+        </summary>
+        <div className="p-2"><OutsiderInfo borrower={b} onChange={refresh} /></div>
+      </details>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Summary label="Loan Principal" value={peso(totals.principal)} />
         <Summary label="Balance" value={peso(balance)} tone={balance > 0 ? "negative" : undefined} />
         <Summary label="Interest Collected" value={peso(totals.intPaid)} />
         <Summary label="Principal Overpayment Credit" value={peso(totals.credit)} />
-        <Summary label="Active Loans" value={String(loans.filter((l) => l.status !== "paid").length)} />
       </section>
 
       <OutsiderLoans outsiderId={id} loans={loans} onChange={refresh} />
@@ -118,7 +123,7 @@ function OutsiderInfo({ borrower, onChange }: { borrower: any; onChange: () => v
   return (
     <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{borrower.name}</h1>
+        <p className="font-semibold">Details</p>
         <NewAccessCode id={borrower.id} />
         <span className="text-xs uppercase tracking-wide text-muted-foreground">Outsider · {borrower.status}</span>
       </div>
