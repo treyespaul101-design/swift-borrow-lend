@@ -107,9 +107,6 @@ function ProfileInfo({ loan, onChange }: { loan: any; onChange: () => void }) {
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button onClick={() => save.mutate()} disabled={save.isPending}><Save className="mr-1 h-4 w-4" /> Save</Button>
-        <Confirm title="Delete this personal loan?" description="All linked payments will be deleted." onConfirm={() => del.mutate()}>
-          <Button variant="destructive"><Trash2 className="mr-1 h-4 w-4" /> Delete</Button>
-        </Confirm>
       </div>
     </section>
   );
@@ -185,10 +182,7 @@ function PayRow({ row, updFn, delFn, onChange }: any) {
       <td className="px-3 py-2 tabular-nums">{peso(Number(row.principal_paid))}</td>
       <td className="px-3 py-2 text-muted-foreground">{row.notes ?? "—"}</td>
       <td className="px-3 py-2 text-right">
-        <Button size="sm" variant="ghost" onClick={() => setEdit(true)}>Edit</Button>
-        <Confirm title="Delete this payment?" description="This cannot be undone." onConfirm={() => del.mutate()}>
-          <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
-        </Confirm>
+        <Link to="/lender/corrections" className="inline-flex min-h-11 items-center text-sm text-primary underline">Correct</Link>
       </td>
     </tr>
   );

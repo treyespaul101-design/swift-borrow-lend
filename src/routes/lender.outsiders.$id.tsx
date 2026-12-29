@@ -143,9 +143,6 @@ function OutsiderInfo({ borrower, onChange }: { borrower: any; onChange: () => v
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button onClick={() => save.mutate()} disabled={save.isPending}><Save className="mr-1 h-4 w-4" /> Save profile</Button>
-        <Confirm title="Delete this outsider?" description="All linked loans and payments will be deleted." onConfirm={() => del.mutate()}>
-          <Button variant="destructive"><Trash2 className="mr-1 h-4 w-4" /> Delete</Button>
-        </Confirm>
       </div>
     </section>
   );
@@ -251,16 +248,7 @@ function OutsiderLoanCard({ loan, onChange }: { loan: any; onChange: () => void 
           {loan.notes && <div className="mt-1 text-xs italic text-muted-foreground">{loan.notes}</div>}
         </div>
         <div className="flex items-center gap-2">
-          <select className="h-8 rounded-md border border-input bg-card px-2 text-sm" value={loan.status} onChange={(e) => status.mutate(e.target.value)}>
-            <option value="active">Active</option>
-            <option value="partially_paid">Partially Paid</option>
-            <option value="paid">Paid</option>
-            <option value="overdue">Overdue at Year End</option>
-            <option value="restructured">Restructured</option>
-          </select>
-          <Confirm title="Delete this loan?" description="All linked payments will also be deleted." onConfirm={() => del.mutate()}>
-            <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
-          </Confirm>
+          <span className="rounded-md bg-muted px-2 py-1 text-xs capitalize">{loan.status.replace("_", " ")}</span>
         </div>
       </div>
 
@@ -341,10 +329,7 @@ function PayRow({ row, balAfter, intDueAfter, updFn, delFn, onChange }: any) {
       <td className="px-3 py-2 tabular-nums">{peso(balAfter)}</td>
       <td className="px-3 py-2 text-muted-foreground">{row.notes ?? "—"}</td>
       <td className="px-3 py-2 text-right">
-        <Button size="sm" variant="ghost" onClick={() => setEdit(true)}>Edit</Button>
-        <Confirm title="Delete this payment?" description="This cannot be undone." onConfirm={() => del.mutate()}>
-          <Button size="sm" variant="ghost" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
-        </Confirm>
+        <Link to="/lender/corrections" className="inline-flex min-h-11 items-center text-sm text-primary underline">Correct</Link>
       </td>
     </tr>
   );
