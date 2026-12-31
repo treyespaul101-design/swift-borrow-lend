@@ -20,3 +20,21 @@ describe("reading financial records", () => {
     expect(new Set(data!.map((r: any) => r.id)).size).toBe(2300);
   });
 });
+
+it("hides records from a closed year without deleting them", async () => {
+  const seen: string[] = [];
+  const client = createClient("https://example.test", "key", {
+    global: {
+      fetch: async (input) => {
+        const url = new URL(String(input));
+        seen.push(decodeURIComponent(url.search));
+        const body = url.pathname.endsWith("activity_log") ? [{ created_at: "2026-12-31T04:00:00Z" }] : [];
+        return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+      },
+    },
+  });
+  await activeRead(client, "contributions").select("*");
+  await activeRead(client, "members").select("*, loans(*, loan_payments(*))");
+  expect(seen.join(" ")).toContain("created_at=gt.2026-12-31T04:00:00Z");
+  expect(seen.join(" ")).toContain("loans.created_at=gt.2026-12-31T04:00:00Z");
+});

@@ -4,8 +4,11 @@ export async function readCloses(sb: any): Promise<YearClose[]> {
   if (error) throw new Error("Unable to load year records.");
   return (data ?? []).map((r: any) => JSON.parse(r.notes));
 }
-export async function readStart(sb: any): Promise<string> {
-  const { data, error } = await sb.from("activity_log").select("notes").eq("action", FUND_START)
+/** The latest start date saved since the last year close. */
+export async function readStart(sb: any, after = ""): Promise<string> {
+  let query = sb.from("activity_log").select("notes").eq("action", FUND_START);
+  if (after) query = query.gt("created_at", after);
+  const { data, error } = await query
     .order("created_at", { ascending: false }).limit(1);
   if (error) throw new Error("Unable to load the start date.");
   return data?.[0]?.notes ?? "";

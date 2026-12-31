@@ -1,7 +1,7 @@
 import { dbError } from "./db-error";
 import { readCloses, readStart } from "./year-close.server";
 import { pendingByMember } from "./pending";
-import { activeRead } from "./financial-reads";
+import { lastCloseAt, activeRead } from "./financial-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -43,8 +43,7 @@ export const listMembers = createServerFn({ method: "GET" }).handler(async () =>
     activeRead(supabaseAdmin, "loan_payments").select("loan_id, principal_paid"),
   ]);
   const paidByMember = new Map<string, number>();
-  const since = (await readCloses(supabaseAdmin)).at(-1)?.date ?? "";
-  for (const c of (contributions ?? []).filter((x: any) => x.date > since)) paidByMember.set(c.member_id, (paidByMember.get(c.member_id) ?? 0) + Number(c.amount || 0));
+  for (const c of contributions ?? []) paidByMember.set(c.member_id, (paidByMember.get(c.member_id) ?? 0) + Number(c.amount || 0));
   const paidByLoan = new Map<string, number>();
   for (const p of pays ?? []) paidByLoan.set(p.loan_id, (paidByLoan.get(p.loan_id) ?? 0) + Number(p.principal_paid || 0));
   const principalByMember = new Map<string, number>();
@@ -232,15 +231,13 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   let outsiderInterestPaid = outsiderPayments.reduce((s: number, x: any) => s + Number(x.interest_paid || 0), 0);
   const outsiderOutstanding = outsiderPrincipal - outsiderPrincipalPaid;
 
-  // Cash is all-time, less what was paid out at each year close.
+  // Closed years are not read here, so only the last carry-over is added.
   const closes = await readCloses(supabaseAdmin);
   const availableFund = totalCollected + interestPaid + outsiderInterestPaid - outstanding - outsiderOutstanding
-    - closes.reduce((s, x) => s + x.payout, 0);
+    + (closes.at(-1)?.carryOver ?? 0);
 
   // Collection and interest totals cover only the current fund year.
-  const since = closes.at(-1)?.date ?? "";
-  const sum = (rows: any[], key: string) => rows.filter((x) => x.date > since).reduce((s, x) => s + Number(x[key] || 0), 0);
-  contributions = contributions.filter((x) => x.date > since);
+  const sum = (rows: any[], key: string) => rows.reduce((s, x) => s + Number(x[key] || 0), 0);
   totalCollected = sum(contributions, "amount");
   interestPaid = sum(payments, "interest_paid");
   outsiderInterestPaid = sum(outsiderPayments, "interest_paid");
@@ -308,10 +305,10 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
   }
   reminders.sort((a, b) => a.nextInterestDate.localeCompare(b.nextInterestDate));
 
-  const fundStart = await readStart(supabaseAdmin);
+  const fundStart = await readStart(supabaseAdmin, await lastCloseAt(supabaseAdmin));
   const todayPH = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(today);
   // A start date from an already closed year no longer applies.
-  const start = fundStart > since ? fundStart : "";
+  const start = fundStart;
   const pendingRows = start ? pendingByMember(members, contributions, start, todayPH) : [];
   const totalPending = pendingRows.reduce((sum2, x) => sum2 + x.pending, 0);
 
@@ -329,7 +326,7 @@ export const getAdminOverview = createServerFn({ method: "GET" }).handler(async 
       borrowers: new Set(loans.filter((x) => x.status !== "paid").map((x) => x.member_id)).size,
     },
     outsiderTotals: {
-      borrowers: outsiders.length,
+      borrowers: new Set(outsiderLoans.filter((x: any) => x.status !== "paid").map((x: any) => x.outsider_id)).size,
       balance: Math.max(0, outsiderOutstanding),
       interestDue: outsiderInterestDueTotal,
       interestCollected: outsiderInterestPaid,
