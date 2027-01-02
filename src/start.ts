@@ -27,7 +27,20 @@ const csrfMiddleware = createMiddleware().server(async ({ request, next }) => {
   return next();
 });
 
+// Browser protections. Framing stays allowed for the Lovable editor preview.
+const headerMiddleware = createMiddleware().server(async ({ next }) => {
+  const result = await next();
+  const h = result.response.headers;
+  h.set("X-Content-Type-Options", "nosniff");
+  h.set("Referrer-Policy", "no-referrer");
+  h.set("Strict-Transport-Security", "max-age=31536000");
+  h.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  h.set("Content-Security-Policy", "frame-ancestors 'self' https://lovable.dev https://*.lovable.dev https://*.lovable.app https://*.lovableproject.com");
+  h.set("X-Robots-Tag", "noindex, nofollow");
+  return result;
+});
+
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, headerMiddleware, csrfMiddleware],
 }));

@@ -56,6 +56,7 @@ function AuthPage() {
       <div className="rounded-lg border border-border bg-card p-6 shadow-sm">
         {tab === "member" ? <MemberForm /> : tab === "borrower" ? <OutsiderForm /> : <AdminForm />}
       </div>
+      <a href="/privacy" className="flex min-h-11 items-center justify-center text-sm text-muted-foreground underline">Privacy notice</a>
     </div>
   );
 }

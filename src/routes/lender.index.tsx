@@ -5,7 +5,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getAdminOverview } from "@/lib/members.functions";
 import { PendingCard } from "@/components/PendingCard";
-import { CloseYearCard } from "@/components/CloseYearCard";
 import { importSeedData } from "@/lib/seed.functions";
 import { listPersonalLoans } from "@/lib/personal-loans.functions";
 import { getReportsBundle } from "@/lib/reports.functions";
@@ -78,9 +77,9 @@ function AdminOverview() {
       const k = iso(c.date);
       map.set(k, (map.get(k) ?? 0) + Number(c.amount));
     }
-    for (const p of bundle?.payments ?? []) {
+    for (const p of [...(bundle?.payments ?? []), ...(bundle?.outsiderPayments ?? [])]) {
       const k = iso(p.date);
-      map.set(k, (map.get(k) ?? 0) + Number(p.principal_paid || 0) + Number(p.interest_paid || 0));
+      map.set(k, (map.get(k) ?? 0) + Number(p.interest_paid || 0));
     }
     const points = Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
     let running = 0;
@@ -145,7 +144,6 @@ function AdminOverview() {
     { name: "Members",  value: Math.max(0, t.outstanding) },
     { name: "Outsiders", value: Math.max(0, ot.balance) },
     { name: "Personal", value: Math.max(0, personalBalance) },
-    { name: "Interest", value: Math.max(0, interestTotal) },
   ];
   const pieSum = pieData.reduce((s, d) => s + d.value, 0);
 
@@ -173,9 +171,9 @@ function AdminOverview() {
           <MiniStat
               label="Overdue Loans"
               value={String(overdueSummary.count)}
-              hint={`${peso(overdueSummary.amountAtRisk)} still owed on late loans, including unpaid interest`}
+              hint={`${peso(overdueSummary.amountAtRisk)} owed on late loans (balance plus unpaid interest). Outstanding above is balance only.`}
               icon={AlertTriangle}
-              pct={overdueSummary.count > 0 ? 100 : 0}
+            pct={0}
               barClass="bg-destructive"
               tone="destructive"
             />
@@ -259,7 +257,7 @@ function AdminOverview() {
           <div className="min-w-0 rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="flex items-center gap-2 text-base font-bold">
-                <LineChartIcon className="h-4 w-4 text-primary" /> Fund Growth Projection
+                <LineChartIcon className="h-4 w-4 text-primary" /> Fund Growth (contributions + interest)
               </h2>
               <div className="inline-flex rounded-full border border-border bg-muted/40 p-0.5 text-[11px] font-semibold">
                 <button
@@ -319,7 +317,6 @@ function AdminOverview() {
 
       <PendingCard start={(data as any).pending?.start ?? ""} rows={(data as any).pending?.rows ?? []} />
 
-      <CloseYearCard />
     </div>
   );
 }

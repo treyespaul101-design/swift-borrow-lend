@@ -1,3 +1,4 @@
+import { CloseYearCard } from "@/components/CloseYearCard";
 import { todayPH } from "@/lib/format";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
@@ -47,6 +48,10 @@ function BackupPage() {
           {exportMut.isPending ? "Preparing…" : "Download Excel backup"}
         </Button>
       </div>
+      <details className="rounded-lg border border-border bg-card">
+        <summary className="min-h-11 cursor-pointer p-4 text-sm font-semibold">Year-end tools (used once a year)</summary>
+        <div className="p-2"><CloseYearCard /></div>
+      </details>
     </div>
   );
 }

@@ -235,3 +235,17 @@ main thead th { position: sticky; top: 0; z-index: 1; background: var(--card); }
   .kpi-tile { background: none !important; box-shadow: none !important; border: 1px solid #999; }
   .kpi-tile, .kpi-tile * { color: #111 !important; }
 }
+
+/* Transitions: number pop-in, 3D tilt, menu morph, card arrow nudge, error shake. */
+@media (prefers-reduced-motion: no-preference) {
+  .kpi-tile > p:first-child { animation: num-pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.4) backwards; }
+  @keyframes num-pop { from { opacity: 0; transform: translateY(8px) scale(0.9); } }
+  .kpi-tile { transition: transform 0.25s; }
+  .menu-pop { transform-origin: top right; animation: menu-pop 0.18s ease-out; }
+  @keyframes menu-pop { from { opacity: 0; transform: scale(0.92); } }
+  [data-clickable] svg:last-child { transition: translate 0.2s; }
+  [data-clickable]:hover svg:last-child { translate: 4px 0; }
+  [role="alert"], [data-sonner-toast][data-type="error"] > [data-content] { animation: shake 0.4s; }
+  @keyframes shake { 25% { translate: -6px 0; } 50% { translate: 6px 0; } 75% { translate: -3px 0; } }
+  @media (hover: hover) { .kpi-tile:hover { transform: perspective(700px) rotateX(5deg) rotateY(-5deg) translateY(-3px); } }
+}

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BorrowerRouteImport } from './routes/borrower'
 import { Route as LenderRouteImport } from './routes/lender'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SetPinRouteImport } from './routes/set-pin'
 import { Route as LenderIndexRouteImport } from './routes/lender.index'
 import { Route as LenderActivityRouteImport } from './routes/lender.activity'
@@ -52,6 +53,11 @@ const BorrowerRoute = BorrowerRouteImport.update({
 const LenderRoute = LenderRouteImport.update({
   id: '/lender',
   path: '/lender',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SetPinRoute = SetPinRouteImport.update({
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/borrower': typeof BorrowerRoute
   '/lender': typeof LenderRouteWithChildren
+  '/privacy': typeof PrivacyRoute
   '/set-pin': typeof SetPinRoute
   '/lender/activity': typeof LenderActivityRoute
   '/lender/backup': typeof LenderBackupRoute
@@ -185,6 +192,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/borrower': typeof BorrowerRoute
+  '/privacy': typeof PrivacyRoute
   '/set-pin': typeof SetPinRoute
   '/lender/activity': typeof LenderActivityRoute
   '/lender/backup': typeof LenderBackupRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/borrower': typeof BorrowerRoute
   '/lender': typeof LenderRouteWithChildren
+  '/privacy': typeof PrivacyRoute
   '/set-pin': typeof SetPinRoute
   '/lender/activity': typeof LenderActivityRoute
   '/lender/backup': typeof LenderBackupRoute
@@ -237,6 +246,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/borrower'
     | '/lender'
+    | '/privacy'
     | '/set-pin'
     | '/lender/activity'
     | '/lender/backup'
@@ -262,6 +272,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/borrower'
+    | '/privacy'
     | '/set-pin'
     | '/lender/activity'
     | '/lender/backup'
@@ -285,6 +296,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/borrower'
     | '/lender'
+    | '/privacy'
     | '/set-pin'
     | '/lender/activity'
     | '/lender/backup'
@@ -312,6 +324,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BorrowerRoute: typeof BorrowerRoute
   LenderRoute: typeof LenderRouteWithChildren
+  PrivacyRoute: typeof PrivacyRoute
   SetPinRoute: typeof SetPinRoute
 }
 
@@ -343,6 +356,13 @@ declare module '@tanstack/react-router' {
       path: '/lender'
       fullPath: '/lender'
       preLoaderRoute: typeof LenderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/set-pin': {
@@ -570,6 +590,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BorrowerRoute: BorrowerRoute,
   LenderRoute: LenderRouteWithChildren,
+  PrivacyRoute: PrivacyRoute,
   SetPinRoute: SetPinRoute,
 }
 export const routeTree = rootRouteImport
